@@ -1,0 +1,177 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax/spec"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonvec",
+}
+
+// Values
+pub fn current_level() -> Int32
+
+pub fn dispatch_prim(PrimOp, Array[Tensor]) -> Tensor raise Refused
+
+pub fn eval_eager(PrimOp, Array[Tensor]) -> Tensor raise Refused
+
+pub fn infer_aval(PrimOp, Array[Tensor]) -> ShapedArray raise Refused
+
+pub fn pop_handler() -> Unit
+
+pub fn push_handler(&TraceHandler) -> Unit
+
+pub fn select(Tensor, Tensor, Tensor) -> Tensor raise Refused
+
+pub fn[T : Pytree] tree_flatten(T) -> (Array[Tensor], TreeDef)
+
+pub fn[T : Pytree] tree_leaves(T) -> Array[Tensor]
+
+pub fn[T : Pytree] tree_map((Tensor) -> Tensor raise Refused, T) -> T raise Refused
+
+pub fn[T : Pytree] tree_unflatten(TreeDef, ArrayView[Tensor]) -> T raise Refused
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  ShapeMismatch(String)
+  RankMismatch(String)
+  InvalidAxis(String)
+  NonDifferentiable(String)
+  UnsupportedPrimitive(String)
+  TraceEscape(String)
+  InvalidArgument(String)
+}
+pub impl Show for Refused
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DType {
+  F64
+  F32
+  I32
+  Bool
+}
+pub fn DType::from_vec(@moonvec.DType) -> Self
+pub fn DType::to_vec(Self) -> @moonvec.DType
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PrimOp {
+  Neg
+  Exp
+  Log
+  Tanh
+  Sin
+  Cos
+  Sqrt
+  Abs
+  Relu
+  Sigmoid
+  StopGrad
+  Add
+  Sub
+  Mul
+  Div
+  Pow(Double)
+  Select
+  Reshape(Array[Int32])
+  Transpose(Array[Int32])
+  Broadcast(Array[Int32])
+  Sum(Int32?)
+  Mean(Int32?)
+  MatMul
+  Custom(String)
+}
+
+pub struct PrimitiveRegistry {
+  rules : Map[String, &PrimitiveRule]
+}
+pub fn PrimitiveRegistry::get(Self, String) -> &PrimitiveRule?
+pub fn PrimitiveRegistry::new() -> Self
+pub fn PrimitiveRegistry::register(Self, &PrimitiveRule) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ShapedArray {
+  shape : Array[Int32]
+  dtype : DType
+}
+pub fn ShapedArray::broadcast_with(Self, Self) -> Self raise Refused
+pub fn ShapedArray::ndim(Self) -> Int32
+pub fn ShapedArray::new(Array[Int32], dtype? : DType) -> Self
+pub fn ShapedArray::size(Self) -> Int32
+
+pub(all) enum Tensor {
+  Eager(@moonvec.NDArray)
+  Symbolic(ShapedArray)
+  Traced(TracerHandle)
+}
+pub fn Tensor::abs(Self) -> Self raise Refused
+pub fn Tensor::aval(Self) -> ShapedArray
+pub fn Tensor::broadcast_to(Self, Array[Int32]) -> Self raise Refused
+pub fn Tensor::cos(Self) -> Self raise Refused
+pub fn Tensor::dtype(Self) -> DType
+pub fn Tensor::exp(Self) -> Self raise Refused
+pub fn Tensor::from_array(Array[Double], shape? : Array[Int32], dtype? : DType) -> Self raise Refused
+pub fn Tensor::item(Self) -> Double raise Refused
+pub fn Tensor::log(Self) -> Self raise Refused
+pub fn Tensor::matmul(Self, Self) -> Self raise Refused
+pub fn Tensor::mean(Self, axis? : Int32?) -> Self raise Refused
+pub fn Tensor::ndim(Self) -> Int32
+pub fn Tensor::ones(Array[Int32], dtype? : DType) -> Self raise Refused
+pub fn Tensor::pow_scalar(Self, Double) -> Self raise Refused
+pub fn Tensor::relu(Self) -> Self raise Refused
+pub fn Tensor::reshape(Self, Array[Int32]) -> Self raise Refused
+pub fn Tensor::scalar(Double) -> Self
+pub fn Tensor::shape(Self) -> Array[Int32]
+pub fn Tensor::sigmoid(Self) -> Self raise Refused
+pub fn Tensor::sin(Self) -> Self raise Refused
+pub fn Tensor::size(Self) -> Int32
+pub fn Tensor::sqrt(Self) -> Self raise Refused
+pub fn Tensor::stop_gradient(Self) -> Self raise Refused
+pub fn Tensor::sum(Self, axis? : Int32?) -> Self raise Refused
+pub fn Tensor::symbolic(Array[Int32], dtype? : DType) -> Self
+pub fn Tensor::tanh(Self) -> Self raise Refused
+pub fn Tensor::to_doubles(Self) -> Array[Double] raise Refused
+pub fn Tensor::to_ndarray(Self) -> @moonvec.NDArray raise Refused
+pub fn Tensor::transpose(Self, axes? : Array[Int32]) -> Self raise Refused
+pub fn Tensor::zeros(Array[Int32], dtype? : DType) -> Self raise Refused
+pub impl Add for Tensor
+pub impl Div for Tensor
+pub impl Mul for Tensor
+pub impl Neg for Tensor
+pub impl Sub for Tensor
+pub impl Pytree for Tensor
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TracerHandle {
+  id : Int32
+  level : Int32
+  aval : ShapedArray
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TreeDef {
+  Leaf
+  Node(kind~ : String, keys~ : Array[String], children~ : Array[TreeDef])
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait PrimitiveRule {
+  fn name(Self) -> String
+  fn eval(Self, ArrayView[@moonvec.NDArray]) -> @moonvec.NDArray raise Refused
+  fn jvp(Self, ArrayView[Tensor], ArrayView[Tensor]) -> Tensor raise Refused
+  fn transpose(Self, Tensor, ArrayView[Tensor?]) -> Array[Tensor?] raise Refused
+  fn batch(Self, ArrayView[Tensor], ArrayView[Int32?]) -> (Tensor, Int32?) raise Refused
+}
+
+pub(open) trait Pytree {
+  fn flatten(Self) -> (Array[Tensor], TreeDef)
+  fn unflatten(TreeDef, ArrayView[Tensor]) -> Self raise Refused
+}
+pub impl Pytree for Array[Tensor]
+pub impl[A : Pytree, B : Pytree] Pytree for (A, B)
+
+pub(open) trait TraceHandler {
+  fn level(Self) -> Int32
+  fn apply_prim(Self, PrimOp, Array[Tensor]) -> Tensor raise Refused
+}

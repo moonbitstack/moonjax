@@ -1,0 +1,6 @@
+import {
+  "moonbitstack/moonjax/ir",
+  "moonbitstack/moonjax/spec",
+  "moonbitstack/moonrand",
+  "moonbitstack/moonvec",
+}

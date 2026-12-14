@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax/trace"
+
+import {
+  "moonbitstack/moonjax/ir",
+  "moonbitstack/moonjax/spec",
+}
+
+// Values
+pub fn cond(Bool, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
+
+pub fn hessian((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn jacfwd((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn jacrev((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn jvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
+
+pub fn make_jaxpr((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.ShapedArray]) -> @ir.Jaxpr raise @spec.Refused
+
+pub fn remat((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn remat_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn scan((@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
+
+pub fn value_and_grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
+
+pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn vmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+// Errors
+
+// Types and methods
+pub struct PrngKey {
+  seed : UInt64
+}
+pub fn PrngKey::fold_in(Self, UInt64) -> Self
+pub fn PrngKey::new(UInt64) -> Self
+pub fn PrngKey::normal(Self, Array[Int32], mean? : Double, std? : Double) -> @spec.Tensor raise @spec.Refused
+pub fn PrngKey::split(Self, count? : Int32) -> Array[Self]
+pub fn PrngKey::uniform(Self, Array[Int32], minval? : Double, maxval? : Double) -> @spec.Tensor raise @spec.Refused
+
+pub struct Tape {
+  trace : VjpTrace
+}
+pub fn Tape::backward(Self, @spec.Tensor, Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+pub fn Tape::new() -> Self
+pub fn Tape::watch(Self, @spec.Tensor) -> @spec.Tensor
+
+pub struct TapeEntry {
+  op : @spec.PrimOp
+  inputs : Array[@spec.Tensor]
+  output : @spec.Tensor
+  out_id : Int32
+  in_ids : Array[Int32?]
+}
+
+pub struct VjpTrace {
+  lv : Int32
+  mut next_id : Int32
+  values : Map[Int32, @spec.Tensor]
+  entries : Array[TapeEntry]
+}
+
+// Type aliases
+
+// Traits

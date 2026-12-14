@@ -1,0 +1,122 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax"
+
+import {
+  "moonbitstack/moonjax/ast",
+  "moonbitstack/moonjax/ir",
+  "moonbitstack/moonjax/jit",
+  "moonbitstack/moonjax/spec",
+  "moonbitstack/moonjax/trace",
+}
+
+// Values
+pub fn cond(Bool, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn eval_jaxpr(@ir.Jaxpr, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
+
+pub fn hessian((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn jacfwd((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn jacrev((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn jit((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, donate_argnums? : Array[Int32], mesh? : @jit.DeviceMesh) -> @jit.CompiledFn
+
+pub fn jvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
+
+pub fn make_jaxpr((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.ShapedArray]) -> @ir.Jaxpr raise @spec.Refused
+
+pub fn pmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, mesh? : @jit.DeviceMesh) -> @spec.Tensor raise @spec.Refused
+
+pub fn remat((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn remat_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn scan((@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
+
+pub fn select(@spec.Tensor, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn[T : @spec.Pytree] tree_flatten(T) -> (Array[@spec.Tensor], @spec.TreeDef)
+
+pub fn[T : @spec.Pytree] tree_leaves(T) -> Array[@spec.Tensor]
+
+pub fn[T : @spec.Pytree] tree_map((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
+
+pub fn[T : @spec.Pytree] tree_unflatten(@spec.TreeDef, ArrayView[@spec.Tensor]) -> T raise @spec.Refused
+
+pub fn value_and_grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
+
+pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn vmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @ir {type Atom}
+
+pub using @ir {type BinaryOp}
+
+pub using @ir {type CollectiveOp}
+
+pub using @jit {type CompiledFn}
+
+pub using @spec {type DType}
+
+pub using @jit {type DeviceMesh}
+
+pub using @ir {type Eqn}
+
+pub using @ast {type FnGenerator}
+
+pub using @ast {type GradGenerator}
+
+pub using @ir {type Jaxpr}
+
+pub using @ir {type LinalgOp}
+
+pub using @ir {type MetaPrim}
+
+pub using @spec {type PrimOp}
+
+pub using @spec {type PrimitiveRegistry}
+
+pub using @trace {type PrngKey}
+
+pub using @ast {type PytreeGenerator}
+
+pub using @ir {type ReduceOp}
+
+pub using @spec {type Refused}
+
+pub using @ir {type ReindexOp}
+
+pub using @spec {type ShapedArray}
+
+pub using @jit {type Sharding}
+
+pub using @trace {type Tape}
+
+pub using @spec {type Tensor}
+
+pub using @spec {type TracerHandle}
+
+pub using @spec {type TreeDef}
+
+pub using @ir {type UnaryOp}
+
+pub using @ir {type Var}
+
+pub using @spec {trait PrimitiveRule}
+
+pub using @spec {trait Pytree}
+
+pub using @spec {trait TraceHandler}
+
+// Traits

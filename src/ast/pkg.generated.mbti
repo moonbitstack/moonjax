@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax/ast"
+
+import {
+  "moonbitstack/moonast/gen",
+  "moonbitstack/moonast/quote",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct FnGenerator {
+  _unit : Unit
+}
+pub fn FnGenerator::new() -> Self
+pub impl @gen.Generator for FnGenerator
+
+pub struct GradGenerator {
+  _unit : Unit
+}
+pub fn GradGenerator::new() -> Self
+pub impl @gen.Generator for GradGenerator
+
+pub struct PytreeGenerator {
+  _unit : Unit
+}
+pub fn PytreeGenerator::new() -> Self
+pub impl @gen.Generator for PytreeGenerator
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,37 @@
+# moonjax
+
+Pure differentiable programming and composable higher-order function transforms for MoonBit. Neural network layers and deep-learning optimisers live in `moondl`, keeping `moonjax` free of deep-learning dependencies for scientific, control, physics and probabilistic callers.
+
+## Architecture
+
+| Package | Responsibility |
+| :---: | :---: |
+| `spec` | 3-state `Tensor` (`Eager`/`Symbolic`/`Traced`), `ShapedArray`, `Pytree`, `PrimitiveRule`, `TraceHandler` |
+| `ir` | 12-meta-primitive typed SSA `Jaxpr` with DCE, CSE and evaluator |
+| `trace` | Composable trace stack (`grad`, `value_and_grad`, `jvp`, `vjp`, `jacfwd`, `jacrev`, `hessian`, `vmap`, `cond`, `scan`, `remat_vjp`, `Tape`, `PrngKey`) |
+| `ast` | Compile-time `@moonast/gen.Generator` implementations for `#jax.pytree`, `#jax.fn` and `#jax.grad` |
+| `jit` | `Jaxpr` lowering to `moonggml.Graph` with `donate_argnums`, `DeviceMesh` and `pmap` |
+| `laws` | Formally proved invariants checked with `moon prove` |
+
+## Quick Start
+
+```mbt
+test "readme quick start" {
+  let x = @moonjax.Tensor::from_array([1.2, 1.5], shape=[2])
+  let g = @moonjax.grad(fn(z) { (z * z).sum() }, x).to_doubles()
+  assert_true((g[0] - 2.4).abs() < 1.0e-9)
+  assert_true((g[1] - 3.0).abs() < 1.0e-9)
+}
+```
+
+## Consistency
+
+| Benchmark | Reference | Max Error |
+| :---: | :---: | :---: |
+| Rosenbrock `grad` & `hessian` | PyTorch 2.11.0 `torch.func` & FD `1e-6` | `< 1e-6` |
+| 2-Layer MLP (`tanh` + MSE) | PyTorch 2.11.0 `torch.func.grad` | `< 1e-9` |
+| `vmap(grad(z^3))` | PyTorch 2.11.0 `vmap(grad)` | `< 1e-9` |
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE).

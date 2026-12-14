@@ -1,0 +1,117 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax/ir"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonjax/spec",
+}
+
+// Values
+pub fn eval_jaxpr(Jaxpr, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn meta_to_prim_op(MetaPrim) -> @spec.PrimOp raise @spec.Refused
+
+pub fn prim_op_to_meta(@spec.PrimOp) -> MetaPrim
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Atom {
+  Var(Var)
+  Lit(Double, @spec.ShapedArray)
+}
+pub fn Atom::aval(Self) -> @spec.ShapedArray
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BinaryOp {
+  Add
+  Sub
+  Mul
+  Div
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CollectiveOp {
+  AllReduceSum
+  AllGather
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Eqn {
+  prim : MetaPrim
+  inputs : Array[Atom]
+  outputs : Array[Var]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Jaxpr {
+  invars : Array[Var]
+  eqns : Array[Eqn]
+  outvars : Array[Var]
+}
+pub fn Jaxpr::cse(Self) -> Self
+pub fn Jaxpr::dce(Self) -> Self
+pub fn Jaxpr::new(Array[Var], Array[Eqn], Array[Var]) -> Self
+pub fn Jaxpr::pretty(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LinalgOp {
+  MatMul
+  Solve
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MetaPrim {
+  Unary(UnaryOp)
+  Binary(BinaryOp)
+  Select
+  Cast(@spec.DType)
+  Reindex(ReindexOp)
+  Reduce(ReduceOp)
+  DotGeneral(lhs_contract~ : Array[Int32], rhs_contract~ : Array[Int32])
+  Linalg(LinalgOp)
+  Cond(true_br~ : Jaxpr, false_br~ : Jaxpr)
+  Scan(body~ : Jaxpr, length~ : Int32)
+  CustomDiff(name~ : String)
+  Collective(CollectiveOp)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReduceOp {
+  Sum(Int32?)
+  Mean(Int32?)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReindexOp {
+  Reshape(Array[Int32])
+  Transpose(Array[Int32])
+  Broadcast(Array[Int32])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnaryOp {
+  Neg
+  Exp
+  Log
+  Tanh
+  Sin
+  Cos
+  Sqrt
+  Abs
+  Relu
+  Sigmoid
+  StopGrad
+  Pow(Double)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Var {
+  id : Int32
+  aval : @spec.ShapedArray
+}
+
+// Type aliases
+
+// Traits

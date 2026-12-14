@@ -1,0 +1,44 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax/jit"
+
+import {
+  "moonbitstack/moonggml/backend",
+  "moonbitstack/moonjax/ir",
+  "moonbitstack/moonjax/spec",
+}
+
+// Values
+pub fn jit((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, donate_argnums? : Array[Int32], mesh? : DeviceMesh) -> CompiledFn
+
+pub fn pmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, mesh? : DeviceMesh) -> @spec.Tensor raise @spec.Refused
+
+// Errors
+
+// Types and methods
+pub struct CompiledFn {
+  f : (Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+  donate_argnums : Array[Int32]
+  mesh : DeviceMesh
+  cache : Map[String, @ir.Jaxpr]
+  mut compile_count : Int32
+  mut last_used_ggml : Bool
+}
+pub fn CompiledFn::call(Self, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+pub fn CompiledFn::compile_count(Self) -> Int32
+pub fn CompiledFn::used_ggml(Self) -> Bool
+
+pub struct DeviceMesh {
+  devices : Array[&@backend.Backend]
+}
+pub fn DeviceMesh::new(devices~ : Array[&@backend.Backend]) -> Self
+pub fn DeviceMesh::single_cpu() -> Self
+pub fn DeviceMesh::size(Self) -> Int32
+
+pub(all) enum Sharding {
+  Replicated
+  Sharded(Int32)
+}
+
+// Type aliases
+
+// Traits

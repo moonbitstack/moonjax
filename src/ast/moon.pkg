@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/parser/syntax",
+  "moonbitstack/moonast/attr",
+  "moonbitstack/moonast/gen",
+  "moonbitstack/moonast/quote",
+}
+
+import {
+  "moonbitstack/moonast/gen",
+  "moonbitstack/moonjax/ast",
+} for "test"
