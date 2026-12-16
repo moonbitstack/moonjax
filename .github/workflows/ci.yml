@@ -80,3 +80,21 @@ jobs:
       - name: the code in the docs compiles
         if: ${{ runner.os == 'Linux' }}
         run: python3 scripts/check_snippets.py
+  conformance:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: install-unix
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: formal proof and law tests
+        run: |
+          sudo apt-get update && sudo apt-get install -y z3
+          moon update
+          moon test --target native
+          moon prove src/laws

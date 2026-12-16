@@ -32,6 +32,12 @@ test "readme quick start" {
 | 2-Layer MLP (`tanh` + MSE) | PyTorch 2.11.0 `torch.func.grad` | `< 1e-9` |
 | `vmap(grad(z^3))` | PyTorch 2.11.0 `vmap(grad)` | `< 1e-9` |
 
+## Conformance
+
+- Formal laws in `src/laws` verified with `moon prove src/laws`.
+- Differential numerical gradient and higher-order transform checks against finite differences and PyTorch (`scripts/verify_jax_ref.py`).
+- All 4 targets (`wasm`, `wasm-gc`, `js`, `native`) tested on CI.
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).

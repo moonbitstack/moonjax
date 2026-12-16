@@ -20,12 +20,12 @@ fn unbroadcast_to(
   }
   // Sum out leading broadcast dimensions
   while g.ndim() > target_shape.length() {
-    g = g.sum(axis=Some(0))
+    g = g.sum(axis=0)
   }
   // Sum out axes where target_shape[i] == 1 and g.shape()[i] > 1
   for i = 0; i < target_shape.length(); i = i + 1 {
     if target_shape[i] == 1 && g.shape()[i] > 1 {
-      g = g.sum(axis=Some(i)).reshape(target_shape)
+      g = g.sum(axis=i).reshape(target_shape)
     }
   }
   if g.shape() != target_shape {
@@ -133,8 +133,8 @@ fn jvp_prim(
     Transpose(ax) =>
       (primals[0].transpose(axes=ax), tangents[0].transpose(axes=ax))
     Broadcast(sh) => (primals[0].broadcast_to(sh), tangents[0].broadcast_to(sh))
-    Sum(ax) => (primals[0].sum(axis=ax), tangents[0].sum(axis=ax))
-    Mean(ax) => (primals[0].mean(axis=ax), tangents[0].mean(axis=ax))
+    Sum(ax) => (primals[0].sum(axis?=ax), tangents[0].sum(axis?=ax))
+    Mean(ax) => (primals[0].mean(axis?=ax), tangents[0].mean(axis?=ax))
     MatMul =>
       (
         primals[0].matmul(primals[1]),

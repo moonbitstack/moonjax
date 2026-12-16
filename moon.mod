@@ -1,6 +1,6 @@
 name = "moonbitstack/moonjax"
 
-version = "0.0.2"
+version = "0.1.0"
 
 readme = "README.md"
 
@@ -30,9 +30,9 @@ import {
   "moonbitlang/parser@0.4.9",
   "moonbitstack/moonast@0.3.3",
   "moonbitstack/moonggml@0.1.1",
-  "moonbitstack/moonnum@0.4.1",
-  "moonbitstack/moonrand@0.2.2",
-  "moonbitstack/moonvec@0.2.0",
+  "moonbitstack/moonnum@0.4.2",
+  "moonbitstack/moonrand@0.2.3",
+  "moonbitstack/moonvec@0.2.1",
 }
 
 source = "src"

@@ -113,7 +113,7 @@ pub fn Tensor::from_array(Array[Double], shape? : Array[Int32], dtype? : DType) 
 pub fn Tensor::item(Self) -> Double raise Refused
 pub fn Tensor::log(Self) -> Self raise Refused
 pub fn Tensor::matmul(Self, Self) -> Self raise Refused
-pub fn Tensor::mean(Self, axis? : Int32?) -> Self raise Refused
+pub fn Tensor::mean(Self, axis? : Int32) -> Self raise Refused
 pub fn Tensor::ndim(Self) -> Int32
 pub fn Tensor::ones(Array[Int32], dtype? : DType) -> Self raise Refused
 pub fn Tensor::pow_scalar(Self, Double) -> Self raise Refused
@@ -126,7 +126,7 @@ pub fn Tensor::sin(Self) -> Self raise Refused
 pub fn Tensor::size(Self) -> Int32
 pub fn Tensor::sqrt(Self) -> Self raise Refused
 pub fn Tensor::stop_gradient(Self) -> Self raise Refused
-pub fn Tensor::sum(Self, axis? : Int32?) -> Self raise Refused
+pub fn Tensor::sum(Self, axis? : Int32) -> Self raise Refused
 pub fn Tensor::symbolic(Array[Int32], dtype? : DType) -> Self
 pub fn Tensor::tanh(Self) -> Self raise Refused
 pub fn Tensor::to_doubles(Self) -> Array[Double] raise Refused

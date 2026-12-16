@@ -559,18 +559,12 @@ pub fn Tensor::stop_gradient(self : Tensor) -> Tensor raise Refused {
 }
 
 ///|
-pub fn Tensor::sum(
-  self : Tensor,
-  axis~ : Int32? = None,
-) -> Tensor raise Refused {
+pub fn Tensor::sum(self : Tensor, axis? : Int32) -> Tensor raise Refused {
   dispatch_prim(Sum(axis), [self])
 }
 
 ///|
-pub fn Tensor::mean(
-  self : Tensor,
-  axis~ : Int32? = None,
-) -> Tensor raise Refused {
+pub fn Tensor::mean(self : Tensor, axis? : Int32) -> Tensor raise Refused {
   dispatch_prim(Mean(axis), [self])
 }
 
