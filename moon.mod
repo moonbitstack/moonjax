@@ -1,6 +1,6 @@
 name = "moonbitstack/moonjax"
 
-version = "0.1.0"
+version = "0.1.1"
 
 readme = "README.md"
 
@@ -29,10 +29,10 @@ description = "Pure differentiable programming and composable function transform
 import {
   "moonbitlang/parser@0.4.9",
   "moonbitstack/moonast@0.3.3",
-  "moonbitstack/moonggml@0.1.1",
+  "moonbitstack/moonggml@0.1.2",
   "moonbitstack/moonnum@0.4.2",
   "moonbitstack/moonrand@0.2.3",
-  "moonbitstack/moonvec@0.2.1",
+  "moonbitstack/moonvec@0.2.2",
 }
 
 source = "src"
