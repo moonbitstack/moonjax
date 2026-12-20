@@ -6,11 +6,11 @@ Pure differentiable programming and composable higher-order function transforms 
 
 | Package | Responsibility |
 | :---: | :---: |
-| `spec` | 3-state `Tensor` (`Eager`/`Symbolic`/`Traced`), `ShapedArray`, `Pytree`, `PrimitiveRule`, `TraceHandler` |
-| `ir` | 12-meta-primitive typed SSA `Jaxpr` with DCE, CSE and evaluator |
-| `trace` | Composable trace stack (`grad`, `value_and_grad`, `jvp`, `vjp`, `jacfwd`, `jacrev`, `hessian`, `vmap`, `cond`, `scan`, `remat_vjp`, `Tape`, `PrngKey`) |
+| `spec` | 3-state `Tensor` (`Eager`/`Symbolic`/`Traced`), full `DType` (`F64`/`F32`/`F16`/`Bf16`/`F8E4M3`/`F8E5M2`/`I32`/`Bool`/`C64`/`C128`), slicing `#alias("_[_]")`/`#alias("_[_:_]")`, `gather`/`scatter_add`/`conv1d_general`/`conv2d_general`/`reduce_window_1d`/`einsum`, `cholesky`/`solve_triangular`/`svd_values`/`rfft`/`irfft`, `logsumexp`/`softplus`/`log1p`/`expm1`, closure `custom_vjp`/`custom_jvp`, `Pytree`, `PrimitiveRule`, `TraceHandler` |
+| `ir` | 12-meta-primitive typed SSA `Jaxpr` with DCE, CSE, `moonstl/egraph` equality saturation & numerical stabilization (`optimize_egraph`), and evaluator |
+| `trace` | Composable trace stack (`grad`, `value_and_grad`, `jvp`, `vjp`, `hvp`, `jacfwd`, `jacrev`, `hessian`, `vmap`, `vmap_axes`, `vmap2`, `cond`, `scan`, `associative_scan`, `while_loop`, `checkpoint`/`checkpoint_vjp`, `fixed_point`, `custom_root`, `Tape`, `PrngKey`) |
 | `ast` | Compile-time `@moonast/gen.Generator` implementations for `#jax.pytree`, `#jax.fn` and `#jax.grad` |
-| `jit` | `Jaxpr` lowering to `moonggml.Graph` with `donate_argnums`, `DeviceMesh` and `pmap` |
+| `jit` | `Jaxpr` optimization + lowering to `moonggml.Graph` with `donate_argnums`, `DeviceMesh` and `pmap` |
 | `laws` | Formally proved invariants checked with `moon prove` |
 
 ## Quick Start

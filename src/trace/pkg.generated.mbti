@@ -7,13 +7,25 @@ import {
 }
 
 // Values
+pub fn associative_scan((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn checkpoint((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : CheckpointPolicy) -> @spec.Tensor raise @spec.Refused
+
+pub fn checkpoint_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : CheckpointPolicy) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
 pub fn cond(Bool, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn custom_root((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, (@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn fixed_point((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
 
 pub fn hessian((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn hvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn jacfwd((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -35,9 +47,22 @@ pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> 
 
 pub fn vmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn vmap2((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, in_axes? : (Int32?, Int32?), out_axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn vmap_axes((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, in_axis? : Int32, out_axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn while_loop((@spec.Tensor) -> Bool raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
 // Errors
 
 // Types and methods
+pub(all) enum CheckpointPolicy {
+  Everything
+  Nothing
+  DotsOnly
+  Custom((@spec.PrimOp) -> Bool)
+}
+
 pub struct PrngKey {
   seed : UInt64
 }
@@ -67,6 +92,7 @@ pub struct VjpTrace {
   mut next_id : Int32
   values : Map[Int32, @spec.Tensor]
   entries : Array[TapeEntry]
+  vjp_residuals : Map[Int32, Array[@spec.Tensor]]
 }
 
 // Type aliases

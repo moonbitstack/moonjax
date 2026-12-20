@@ -2,9 +2,15 @@
 package "moonbitstack/moonjax/laws"
 
 // Values
+pub fn associative_scan_len_conserved(Int32, Int32) -> Bool
+
 pub fn broadcast_rank_bound(Int32, Int32) -> Int32
 
+pub fn conv1d_output_len_valid(Int32, Int32, Int32, Int32) -> Int32
+
 pub fn donate_argnum_valid(Int32, Int32) -> Bool
+
+pub fn gather_scatter_index_in_bounds(Int32, Int32) -> Bool
 
 pub fn sharding_partition_bound(Int32, Int32) -> Int32
 

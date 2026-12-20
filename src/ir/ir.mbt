@@ -13,6 +13,9 @@ pub(all) enum UnaryOp {
   Sigmoid
   StopGrad
   Pow(Double)
+  Softplus
+  Log1p
+  Expm1
 }
 
 ///|
@@ -22,6 +25,7 @@ pub(all) enum BinaryOp {
   Sub
   Mul
   Div
+  LogSumExpPair
 }
 
 ///|
@@ -30,6 +34,11 @@ pub(all) enum ReindexOp {
   Reshape(Array[Int32])
   Transpose(Array[Int32])
   Broadcast(Array[Int32])
+  Slice(start~ : Int32, end~ : Int32, axis~ : Int32)
+  Concat(axis~ : Int32)
+  Pad(before~ : Int32, after~ : Int32, axis~ : Int32, value~ : Double)
+  Gather(indices~ : Array[Int32], axis~ : Int32)
+  ScatterAdd(indices~ : Array[Int32], axis~ : Int32, target_dim~ : Int32)
 }
 
 ///|
@@ -37,6 +46,13 @@ pub(all) enum ReindexOp {
 pub(all) enum ReduceOp {
   Sum(Int32?)
   Mean(Int32?)
+  LogSumExp(Int32?)
+  ReduceWindow(
+    kind~ : @spec.WindowKind,
+    window~ : Int32,
+    stride~ : Int32,
+    padding~ : Int32,
+  )
 }
 
 ///|
@@ -44,6 +60,22 @@ pub(all) enum ReduceOp {
 pub(all) enum LinalgOp {
   MatMul
   Solve
+  Cholesky
+  SolveTriangular(lower~ : Bool, trans~ : Bool)
+  SvdValues
+  Rfft
+  Irfft(n~ : Int32)
+  Conv1d(stride~ : Int32, padding~ : Int32, dilation~ : Int32, groups~ : Int32)
+  Conv2d(
+    stride_h~ : Int32,
+    stride_w~ : Int32,
+    pad_h~ : Int32,
+    pad_w~ : Int32,
+    dil_h~ : Int32,
+    dil_w~ : Int32,
+    groups~ : Int32,
+  )
+  Einsum(spec~ : String)
 }
 
 ///|
@@ -144,6 +176,35 @@ pub fn prim_op_to_meta(op : @spec.PrimOp) -> MetaPrim {
     Sum(ax) => Reduce(Sum(ax))
     Mean(ax) => Reduce(Mean(ax))
     MatMul => Linalg(MatMul)
+    Cast(dt) => Cast(dt)
+    Slice(start~, end~, axis~) => Reindex(Slice(start~, end~, axis~))
+    Concat(axis~) => Reindex(Concat(axis~))
+    Pad(before~, after~, axis~, value~) =>
+      Reindex(Pad(before~, after~, axis~, value~))
+    Gather(indices~, axis~) => Reindex(Gather(indices~, axis~))
+    ScatterAdd(indices~, axis~, target_dim~) =>
+      Reindex(ScatterAdd(indices~, axis~, target_dim~))
+    Conv1d(stride~, padding~, dilation~, groups~) =>
+      Linalg(Conv1d(stride~, padding~, dilation~, groups~))
+    Conv2d(stride_h~, stride_w~, pad_h~, pad_w~, dil_h~, dil_w~, groups~) =>
+      Linalg(
+        Conv2d(stride_h~, stride_w~, pad_h~, pad_w~, dil_h~, dil_w~, groups~),
+      )
+    ReduceWindow(kind~, window~, stride~, padding~) =>
+      Reduce(ReduceWindow(kind~, window~, stride~, padding~))
+    Einsum(spec~) => Linalg(Einsum(spec~))
+    LogSumExp(axis~) => Reduce(LogSumExp(axis))
+    LogSumExpPair => Binary(LogSumExpPair)
+    Softplus => Unary(Softplus)
+    Log1p => Unary(Log1p)
+    Expm1 => Unary(Expm1)
+    Cholesky => Linalg(Cholesky)
+    SolveTriangular(lower~, trans~) => Linalg(SolveTriangular(lower~, trans~))
+    SvdValues => Linalg(SvdValues)
+    Rfft => Linalg(Rfft)
+    Irfft(n~) => Linalg(Irfft(n~))
+    CustomVjp(id~) => CustomDiff(name="cvjp:\{id}")
+    CustomJvp(id~) => CustomDiff(name="cjvp:\{id}")
     Custom(name) => CustomDiff(name~)
   }
 }
@@ -174,6 +235,42 @@ pub fn meta_to_prim_op(mp : MetaPrim) -> @spec.PrimOp raise @spec.Refused {
     Reduce(Sum(ax)) => @spec.Sum(ax)
     Reduce(Mean(ax)) => @spec.Mean(ax)
     Linalg(MatMul) => @spec.MatMul
+    Unary(Softplus) => @spec.Softplus
+    Unary(Log1p) => @spec.Log1p
+    Unary(Expm1) => @spec.Expm1
+    Binary(LogSumExpPair) => @spec.LogSumExpPair
+    Cast(dt) => @spec.Cast(dt)
+    Reindex(Slice(start~, end~, axis~)) => @spec.Slice(start~, end~, axis~)
+    Reindex(Concat(axis~)) => @spec.Concat(axis~)
+    Reindex(Pad(before~, after~, axis~, value~)) =>
+      @spec.Pad(before~, after~, axis~, value~)
+    Reindex(Gather(indices~, axis~)) => @spec.Gather(indices~, axis~)
+    Reindex(ScatterAdd(indices~, axis~, target_dim~)) =>
+      @spec.ScatterAdd(indices~, axis~, target_dim~)
+    Reduce(LogSumExp(ax)) => @spec.LogSumExp(axis=ax)
+    Reduce(ReduceWindow(kind~, window~, stride~, padding~)) =>
+      @spec.ReduceWindow(kind~, window~, stride~, padding~)
+    Linalg(Cholesky) => @spec.Cholesky
+    Linalg(SolveTriangular(lower~, trans~)) =>
+      @spec.SolveTriangular(lower~, trans~)
+    Linalg(SvdValues) => @spec.SvdValues
+    Linalg(Rfft) => @spec.Rfft
+    Linalg(Irfft(n~)) => @spec.Irfft(n~)
+    Linalg(Conv1d(stride~, padding~, dilation~, groups~)) =>
+      @spec.Conv1d(stride~, padding~, dilation~, groups~)
+    Linalg(
+      Conv2d(stride_h~, stride_w~, pad_h~, pad_w~, dil_h~, dil_w~, groups~),
+    ) =>
+      @spec.Conv2d(
+        stride_h~,
+        stride_w~,
+        pad_h~,
+        pad_w~,
+        dil_h~,
+        dil_w~,
+        groups~,
+      )
+    Linalg(Einsum(spec~)) => @spec.Einsum(spec~)
     CustomDiff(name~) => @spec.Custom(name)
     _ => raise @spec.UnsupportedPrimitive("meta primitive has no flat PrimOp")
   }
@@ -359,7 +456,7 @@ pub fn eval_jaxpr(
       }
       Collective(AllReduceSum) => env[eqn.outputs[0].id] = ins[0]
       Collective(AllGather) => env[eqn.outputs[0].id] = ins[0]
-      Cast(_) => env[eqn.outputs[0].id] = ins[0]
+      Cast(dt) => env[eqn.outputs[0].id] = ins[0].cast(dtype=dt)
       other => {
         let pop = meta_to_prim_op(other)
         env[eqn.outputs[0].id] = @spec.dispatch_prim(pop, ins)

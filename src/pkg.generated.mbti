@@ -10,15 +10,47 @@ import {
 }
 
 // Values
+pub fn associative_scan((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn checkpoint((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : @trace.CheckpointPolicy) -> @spec.Tensor raise @spec.Refused
+
+pub fn checkpoint_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : @trace.CheckpointPolicy) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn cholesky(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn concat(Array[@spec.Tensor], axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
 pub fn cond(Bool, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn conv1d_general(@spec.Tensor, @spec.Tensor, stride? : Int32, padding? : Int32, dilation? : Int32, groups? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn conv2d_general(@spec.Tensor, @spec.Tensor, stride_h? : Int32, stride_w? : Int32, pad_h? : Int32, pad_w? : Int32, dil_h? : Int32, dil_w? : Int32, groups? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn custom_jvp((Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused, (Array[@spec.Tensor], Array[@spec.Tensor]) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused
+
+pub fn custom_root((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, (@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn custom_vjp((Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused, (Array[@spec.Tensor], @spec.Tensor) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused
+
+pub fn einsum(String, Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused
+
 pub fn eval_jaxpr(@ir.Jaxpr, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn expm1(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn fixed_point((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn gather(@spec.Tensor, Array[Int32], axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
 
 pub fn hessian((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn hvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn irfft(@spec.Tensor, n~ : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn jacfwd((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -28,17 +60,41 @@ pub fn jit((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, don
 
 pub fn jvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
 
+pub fn log1p(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn logsumexp(@spec.Tensor, axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn logsumexp_pair(@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
 pub fn make_jaxpr((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.ShapedArray]) -> @ir.Jaxpr raise @spec.Refused
 
+pub fn pad(@spec.Tensor, before~ : Int32, after~ : Int32, axis? : Int32, value? : Double) -> @spec.Tensor raise @spec.Refused
+
 pub fn pmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, mesh? : @jit.DeviceMesh) -> @spec.Tensor raise @spec.Refused
+
+pub fn reduce_window_1d(@spec.Tensor, kind~ : @spec.WindowKind, window~ : Int32, stride? : Int32, padding? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn remat((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn remat_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
 
+pub fn rfft(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
 pub fn scan((@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
 
+pub fn scatter_add(@spec.Tensor, @spec.Tensor, Array[Int32], axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
 pub fn select(@spec.Tensor, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn softplus(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn solve_triangular(@spec.Tensor, @spec.Tensor, lower? : Bool, trans? : Bool) -> @spec.Tensor raise @spec.Refused
+
+pub fn split(@spec.Tensor, sections~ : Int32, axis? : Int32) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn stack(Array[@spec.Tensor], axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn svd_values(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn[T : @spec.Pytree] tree_flatten(T) -> (Array[@spec.Tensor], @spec.TreeDef)
 
@@ -54,6 +110,12 @@ pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> 
 
 pub fn vmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn vmap2((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, in_axes? : (Int32?, Int32?), out_axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn vmap_axes((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, in_axis? : Int32, out_axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn while_loop((@spec.Tensor) -> Bool raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
 // Errors
 
 // Types and methods
@@ -63,15 +125,23 @@ pub using @ir {type Atom}
 
 pub using @ir {type BinaryOp}
 
+pub using @trace {type CheckpointPolicy}
+
 pub using @ir {type CollectiveOp}
 
 pub using @jit {type CompiledFn}
+
+pub using @spec {type CustomJvpEntry}
+
+pub using @spec {type CustomVjpEntry}
 
 pub using @spec {type DType}
 
 pub using @jit {type DeviceMesh}
 
 pub using @ir {type Eqn}
+
+pub using @ir {type ExprOp}
 
 pub using @ast {type FnGenerator}
 
@@ -112,6 +182,8 @@ pub using @spec {type TreeDef}
 pub using @ir {type UnaryOp}
 
 pub using @ir {type Var}
+
+pub using @spec {type WindowKind}
 
 pub using @spec {trait PrimitiveRule}
 

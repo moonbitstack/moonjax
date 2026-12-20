@@ -28,8 +28,14 @@ pub impl Show for Refused with fn output(self, logger) {
 pub(all) enum DType {
   F64
   F32
+  F16
+  Bf16
+  F8E4M3
+  F8E5M2
   I32
   Bool
+  C64
+  C128
 }
 
 ///|
@@ -37,8 +43,14 @@ pub fn DType::to_vec(self : DType) -> @moonvec.DType {
   match self {
     F64 => @moonvec.F64
     F32 => @moonvec.F32
+    F16 => @moonvec.F16
+    Bf16 => @moonvec.Bf16
+    F8E4M3 => @moonvec.F8E4M3
+    F8E5M2 => @moonvec.F8E5M2
     I32 => @moonvec.I32
     Bool => @moonvec.Bool
+    C64 => @moonvec.C64
+    C128 => @moonvec.C128
   }
 }
 
@@ -46,8 +58,14 @@ pub fn DType::to_vec(self : DType) -> @moonvec.DType {
 pub fn DType::from_vec(dt : @moonvec.DType) -> DType {
   match dt {
     @moonvec.F32 => F32
+    @moonvec.F16 => F16
+    @moonvec.Bf16 => Bf16
+    @moonvec.F8E4M3 => F8E4M3
+    @moonvec.F8E5M2 => F8E5M2
     @moonvec.I32 => I32
     @moonvec.Bool => Bool
+    @moonvec.C64 => C64
+    @moonvec.C128 => C128
     _ => F64
   }
 }
@@ -219,6 +237,14 @@ pub fn Tensor::item(self : Tensor) -> Double raise Refused {
 
 ///|
 #derive(Eq, @debug.Debug)
+pub(all) enum WindowKind {
+  Max
+  Avg
+  Sum
+}
+
+///|
+#derive(Eq, @debug.Debug)
 pub(all) enum PrimOp {
   Neg
   Exp
@@ -243,6 +269,41 @@ pub(all) enum PrimOp {
   Sum(Int32?)
   Mean(Int32?)
   MatMul
+  Cast(DType)
+  Slice(start~ : Int32, end~ : Int32, axis~ : Int32)
+  Concat(axis~ : Int32)
+  Pad(before~ : Int32, after~ : Int32, axis~ : Int32, value~ : Double)
+  Gather(indices~ : Array[Int32], axis~ : Int32)
+  ScatterAdd(indices~ : Array[Int32], axis~ : Int32, target_dim~ : Int32)
+  Conv1d(stride~ : Int32, padding~ : Int32, dilation~ : Int32, groups~ : Int32)
+  Conv2d(
+    stride_h~ : Int32,
+    stride_w~ : Int32,
+    pad_h~ : Int32,
+    pad_w~ : Int32,
+    dil_h~ : Int32,
+    dil_w~ : Int32,
+    groups~ : Int32,
+  )
+  ReduceWindow(
+    kind~ : WindowKind,
+    window~ : Int32,
+    stride~ : Int32,
+    padding~ : Int32,
+  )
+  Einsum(spec~ : String)
+  LogSumExp(axis~ : Int32?)
+  LogSumExpPair
+  Softplus
+  Log1p
+  Expm1
+  Cholesky
+  SolveTriangular(lower~ : Bool, trans~ : Bool)
+  SvdValues
+  Rfft
+  Irfft(n~ : Int32)
+  CustomVjp(id~ : Int32)
+  CustomJvp(id~ : Int32)
   Custom(String)
 }
 
@@ -385,6 +446,7 @@ pub fn eval_eager(op : PrimOp, args : Array[Tensor]) -> Tensor raise Refused {
       }
     Custom(name) =>
       raise UnsupportedPrimitive("no eager rule for custom primitive \{name}")
+    other => return eval_eager_ext(other, nds)
   }
   Eager(res)
 }
@@ -446,6 +508,7 @@ pub fn infer_aval(
       ShapedArray::new([a[0], b[1]], dtype=args[0].dtype())
     }
     Custom(_) => args[0].aval()
+    other => infer_aval_ext(other, args)
   }
 }
 

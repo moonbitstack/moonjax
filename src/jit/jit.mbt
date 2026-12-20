@@ -298,7 +298,10 @@ pub fn CompiledFn::call(
       for a in args {
         avals.push(a.aval())
       }
-      let traced = @trace.make_jaxpr(self.f, avals).dce().cse()
+      let traced = @trace.make_jaxpr(self.f, avals)
+        .optimize_egraph()
+        .cse()
+        .dce()
       self.cache[key] = traced
       self.compile_count = self.compile_count + 1
       traced

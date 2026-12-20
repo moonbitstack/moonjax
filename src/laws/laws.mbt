@@ -65,3 +65,47 @@ pub fn sharding_partition_bound(
 } {
   total / shards
 }
+
+///|
+/// Valid conv1d output length is strictly positive whenever padded input covers effective kernel.
+pub fn conv1d_output_len_valid(
+  in_len : Int32,
+  eff_k : Int32,
+  stride : Int32,
+  padding : Int32,
+) -> Int32 where {
+  proof_require: in_len >= 1 &&
+  eff_k >= 1 &&
+  stride >= 1 &&
+  padding >= 0 &&
+  in_len <= 100000 &&
+  padding <= 10000 &&
+  in_len + 2 * padding >= eff_k,
+  proof_ensure: out_len => out_len >= 1,
+} {
+  (in_len + 2 * padding - eff_k) / stride + 1
+}
+
+///|
+/// Gather/scatter index strictly falls inside target axis dimension `[0, dim)`.
+pub fn gather_scatter_index_in_bounds(
+  idx : Int32,
+  dim : Int32,
+) -> Bool where {
+  proof_require: dim > 0 && idx >= 0 && idx < dim,
+  proof_ensure: result => result,
+} {
+  idx >= 0 && idx < dim
+}
+
+///|
+/// Inclusive parallel associative scan preserves sequence length exactly.
+pub fn associative_scan_len_conserved(
+  in_len : Int32,
+  out_len : Int32,
+) -> Bool where {
+  proof_require: in_len >= 0 && out_len == in_len,
+  proof_ensure: result => result && out_len == in_len,
+} {
+  out_len == in_len
+}

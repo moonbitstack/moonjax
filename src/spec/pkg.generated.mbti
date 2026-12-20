@@ -7,19 +7,81 @@ import {
 }
 
 // Values
+pub fn cholesky(Tensor) -> Tensor raise Refused
+
+pub fn concat(Array[Tensor], axis? : Int32) -> Tensor raise Refused
+
+pub fn conv1d_general(Tensor, Tensor, stride? : Int32, padding? : Int32, dilation? : Int32, groups? : Int32) -> Tensor raise Refused
+
+pub fn conv1d_out_len(Int32, Int32, Int32, Int32, Int32) -> Int32 raise Refused
+
+pub fn conv2d_general(Tensor, Tensor, stride_h? : Int32, stride_w? : Int32, pad_h? : Int32, pad_w? : Int32, dil_h? : Int32, dil_w? : Int32, groups? : Int32) -> Tensor raise Refused
+
 pub fn current_level() -> Int32
+
+pub fn custom_jvp((Array[Tensor]) -> Tensor raise Refused, (Array[Tensor], Array[Tensor]) -> (Tensor, Tensor) raise Refused, Array[Tensor]) -> Tensor raise Refused
+
+pub fn custom_vjp((Array[Tensor]) -> (Tensor, Array[Tensor]) raise Refused, (Array[Tensor], Tensor) -> Array[Tensor] raise Refused, Array[Tensor]) -> Tensor raise Refused
 
 pub fn dispatch_prim(PrimOp, Array[Tensor]) -> Tensor raise Refused
 
+pub fn einsum(String, Array[Tensor]) -> Tensor raise Refused
+
 pub fn eval_eager(PrimOp, Array[Tensor]) -> Tensor raise Refused
 
+pub fn eval_eager_ext(PrimOp, Array[@moonvec.NDArray]) -> Tensor raise Refused
+
+pub fn eval_gather(@moonvec.NDArray, Array[Int32], Int32) -> @moonvec.NDArray raise Refused
+
+pub fn eval_pad(@moonvec.NDArray, Int32, Int32, Int32, Double) -> @moonvec.NDArray raise Refused
+
+pub fn eval_scatter_add(@moonvec.NDArray, @moonvec.NDArray, Array[Int32], Int32, Int32) -> @moonvec.NDArray raise Refused
+
+pub fn eval_slice(@moonvec.NDArray, Int32, Int32, Int32) -> @moonvec.NDArray raise Refused
+
+pub fn expm1(Tensor) -> Tensor raise Refused
+
+pub fn gather(Tensor, Array[Int32], axis? : Int32) -> Tensor raise Refused
+
 pub fn infer_aval(PrimOp, Array[Tensor]) -> ShapedArray raise Refused
+
+pub fn infer_aval_ext(PrimOp, Array[Tensor]) -> ShapedArray raise Refused
+
+pub fn irfft(Tensor, n~ : Int32) -> Tensor raise Refused
+
+pub fn log1p(Tensor) -> Tensor raise Refused
+
+pub fn logsumexp(Tensor, axis? : Int32) -> Tensor raise Refused
+
+pub fn logsumexp_pair(Tensor, Tensor) -> Tensor raise Refused
+
+pub fn lookup_custom_jvp(Int32) -> CustomJvpEntry raise Refused
+
+pub fn lookup_custom_vjp(Int32) -> CustomVjpEntry raise Refused
+
+pub fn pad(Tensor, before~ : Int32, after~ : Int32, axis? : Int32, value? : Double) -> Tensor raise Refused
 
 pub fn pop_handler() -> Unit
 
 pub fn push_handler(&TraceHandler) -> Unit
 
+pub fn reduce_window_1d(Tensor, kind~ : WindowKind, window~ : Int32, stride? : Int32, padding? : Int32) -> Tensor raise Refused
+
+pub fn rfft(Tensor) -> Tensor raise Refused
+
+pub fn scatter_add(Tensor, Tensor, Array[Int32], axis? : Int32) -> Tensor raise Refused
+
 pub fn select(Tensor, Tensor, Tensor) -> Tensor raise Refused
+
+pub fn softplus(Tensor) -> Tensor raise Refused
+
+pub fn solve_triangular(Tensor, Tensor, lower? : Bool, trans? : Bool) -> Tensor raise Refused
+
+pub fn split(Tensor, sections~ : Int32, axis? : Int32) -> Array[Tensor] raise Refused
+
+pub fn stack(Array[Tensor], axis? : Int32) -> Tensor raise Refused
+
+pub fn svd_values(Tensor) -> Tensor raise Refused
 
 pub fn[T : Pytree] tree_flatten(T) -> (Array[Tensor], TreeDef)
 
@@ -43,12 +105,28 @@ pub(all) suberror Refused {
 pub impl Show for Refused
 
 // Types and methods
+pub struct CustomJvpEntry {
+  fwd : (Array[Tensor]) -> Tensor raise Refused
+  jvp_fn : (Array[Tensor], Array[Tensor]) -> (Tensor, Tensor) raise Refused
+}
+
+pub struct CustomVjpEntry {
+  fwd : (Array[Tensor]) -> (Tensor, Array[Tensor]) raise Refused
+  bwd : (Array[Tensor], Tensor) -> Array[Tensor] raise Refused
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum DType {
   F64
   F32
+  F16
+  Bf16
+  F8E4M3
+  F8E5M2
   I32
   Bool
+  C64
+  C128
 }
 pub fn DType::from_vec(@moonvec.DType) -> Self
 pub fn DType::to_vec(Self) -> @moonvec.DType
@@ -78,6 +156,28 @@ pub(all) enum PrimOp {
   Sum(Int32?)
   Mean(Int32?)
   MatMul
+  Cast(DType)
+  Slice(start~ : Int32, end~ : Int32, axis~ : Int32)
+  Concat(axis~ : Int32)
+  Pad(before~ : Int32, after~ : Int32, axis~ : Int32, value~ : Double)
+  Gather(indices~ : Array[Int32], axis~ : Int32)
+  ScatterAdd(indices~ : Array[Int32], axis~ : Int32, target_dim~ : Int32)
+  Conv1d(stride~ : Int32, padding~ : Int32, dilation~ : Int32, groups~ : Int32)
+  Conv2d(stride_h~ : Int32, stride_w~ : Int32, pad_h~ : Int32, pad_w~ : Int32, dil_h~ : Int32, dil_w~ : Int32, groups~ : Int32)
+  ReduceWindow(kind~ : WindowKind, window~ : Int32, stride~ : Int32, padding~ : Int32)
+  Einsum(spec~ : String)
+  LogSumExp(axis~ : Int32?)
+  LogSumExpPair
+  Softplus
+  Log1p
+  Expm1
+  Cholesky
+  SolveTriangular(lower~ : Bool, trans~ : Bool)
+  SvdValues
+  Rfft
+  Irfft(n~ : Int32)
+  CustomVjp(id~ : Int32)
+  CustomJvp(id~ : Int32)
   Custom(String)
 }
 
@@ -104,8 +204,11 @@ pub(all) enum Tensor {
   Traced(TracerHandle)
 }
 pub fn Tensor::abs(Self) -> Self raise Refused
+#alias("_[_]")
+pub fn Tensor::at_axis0(Self, Int32) -> Self raise Refused
 pub fn Tensor::aval(Self) -> ShapedArray
 pub fn Tensor::broadcast_to(Self, Array[Int32]) -> Self raise Refused
+pub fn Tensor::cast(Self, dtype~ : DType) -> Self raise Refused
 pub fn Tensor::cos(Self) -> Self raise Refused
 pub fn Tensor::dtype(Self) -> DType
 pub fn Tensor::exp(Self) -> Self raise Refused
@@ -124,6 +227,9 @@ pub fn Tensor::shape(Self) -> Array[Int32]
 pub fn Tensor::sigmoid(Self) -> Self raise Refused
 pub fn Tensor::sin(Self) -> Self raise Refused
 pub fn Tensor::size(Self) -> Int32
+pub fn Tensor::slice_axis(Self, start~ : Int32, end~ : Int32, axis? : Int32) -> Self raise Refused
+#alias("_[_:_]")
+pub fn Tensor::slice_view(Self, start? : Int32, end? : Int32) -> Self raise Refused
 pub fn Tensor::sqrt(Self) -> Self raise Refused
 pub fn Tensor::stop_gradient(Self) -> Self raise Refused
 pub fn Tensor::sum(Self, axis? : Int32) -> Self raise Refused
@@ -153,6 +259,13 @@ pub(all) enum TreeDef {
   Node(kind~ : String, keys~ : Array[String], children~ : Array[TreeDef])
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum WindowKind {
+  Max
+  Avg
+  Sum
+}
+
 // Type aliases
 
 // Traits
@@ -169,7 +282,9 @@ pub(open) trait Pytree {
   fn unflatten(TreeDef, ArrayView[Tensor]) -> Self raise Refused
 }
 pub impl Pytree for Array[Tensor]
+pub impl Pytree for Map[String, Tensor]
 pub impl[A : Pytree, B : Pytree] Pytree for (A, B)
+pub impl[A : Pytree, B : Pytree, C : Pytree] Pytree for (A, B, C)
 
 pub(open) trait TraceHandler {
   fn level(Self) -> Int32

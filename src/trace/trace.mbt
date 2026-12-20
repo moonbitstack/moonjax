@@ -141,6 +141,7 @@ fn jvp_prim(
         tangents[0].matmul(primals[1]) + primals[0].matmul(tangents[1]),
       )
     Custom(n) => raise @spec.UnsupportedPrimitive("no jvp rule for \{n}")
+    other => jvp_prim_ext(other, primals, tangents)
   }
 }
 
@@ -245,6 +246,7 @@ fn vjp_prim(
         inputs[0].transpose().matmul(cotangent),
       ]
     Custom(n) => raise @spec.UnsupportedPrimitive("no vjp rule for \{n}")
+    other => vjp_prim_ext(other, inputs, output, cotangent)
   }
 }
 
@@ -302,6 +304,14 @@ impl @spec.TraceHandler for JvpTrace with fn apply_prim(self, op, args) {
     ps.push(d.primal)
     ts.push(d.tangent)
   }
+  match op {
+    @spec.CustomJvp(id~) => {
+      let entry = @spec.lookup_custom_jvp(id)
+      let (yp, yt) = (entry.jvp_fn)(ps, ts)
+      return self.box_dual(yp, yt)
+    }
+    _ => ()
+  }
   let (yp, yt) = jvp_prim(op, ps, ts)
   self.box_dual(yp, yt)
 }
@@ -338,6 +348,7 @@ pub struct VjpTrace {
   mut next_id : Int32
   values : Map[Int32, @spec.Tensor]
   entries : Array[TapeEntry]
+  vjp_residuals : Map[Int32, Array[@spec.Tensor]]
 }
 
 ///|
@@ -377,11 +388,22 @@ impl @spec.TraceHandler for VjpTrace with fn apply_prim(self, op, args) {
     vals.push(v)
     ids.push(id)
   }
-  let out_val = @spec.dispatch_prim(op, vals)
+  let (out_val, res_opt) = match op {
+    @spec.CustomVjp(id~) => {
+      let entry = @spec.lookup_custom_vjp(id)
+      let (ov, res) = (entry.fwd)(vals)
+      (ov, Some(res))
+    }
+    _ => (@spec.dispatch_prim(op, vals), None)
+  }
   let boxed = self.box_val(out_val)
   let out_id = match boxed {
     Traced(h) => h.id
     _ => -1
+  }
+  match res_opt {
+    Some(r) => self.vjp_residuals[out_id] = r
+    None => ()
   }
   self.entries.push({ op, inputs: vals, output: out_val, out_id, in_ids: ids, })
   boxed
@@ -404,7 +426,14 @@ fn VjpTrace::backward_pass(
     let e = self.entries[i]
     match grads.get(e.out_id) {
       Some(g_out) => {
-        let in_grads = vjp_prim(e.op, e.inputs, e.output, g_out)
+        let in_grads = match e.op {
+          @spec.CustomVjp(id~) => {
+            let entry = @spec.lookup_custom_vjp(id)
+            let res = self.vjp_residuals.get(e.out_id).unwrap_or([])
+            (entry.bwd)(res, g_out)
+          }
+          _ => vjp_prim(e.op, e.inputs, e.output, g_out)
+        }
         for j = 0; j < e.in_ids.length(); j = j + 1 {
           match e.in_ids[j] {
             Some(iid) => {
@@ -439,7 +468,13 @@ pub fn vjp(
   x : @spec.Tensor,
 ) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused {
   let lv = @spec.current_level() + 1
-  let tr : VjpTrace = { lv, next_id: 0, values: Map([]), entries: [], }
+  let tr : VjpTrace = {
+    lv,
+    next_id: 0,
+    values: Map([]),
+    entries: [],
+    vjp_residuals: Map([]),
+  }
   @spec.push_handler(tr)
   let (out_val, out_id, x_id) = {
     errdefer @spec.pop_handler()
@@ -487,7 +522,13 @@ pub fn[T : @spec.Pytree] grad_pytree(
 ) -> T raise @spec.Refused {
   let (leaves, def) = T::flatten(x)
   let lv = @spec.current_level() + 1
-  let tr : VjpTrace = { lv, next_id: 0, values: Map([]), entries: [], }
+  let tr : VjpTrace = {
+    lv,
+    next_id: 0,
+    values: Map([]),
+    entries: [],
+    vjp_residuals: Map([]),
+  }
   @spec.push_handler(tr)
   let (out_val, out_id, leaf_ids) = {
     errdefer @spec.pop_handler()
@@ -581,7 +622,13 @@ pub struct Tape {
 ///|
 pub fn Tape::new() -> Tape {
   let lv = @spec.current_level() + 1
-  let trace : VjpTrace = { lv, next_id: 0, values: Map([]), entries: [], }
+  let trace : VjpTrace = {
+    lv,
+    next_id: 0,
+    values: Map([]),
+    entries: [],
+    vjp_residuals: Map([]),
+  }
   @spec.push_handler(trace)
   { trace, }
 }
