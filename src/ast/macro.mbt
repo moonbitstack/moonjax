@@ -5,6 +5,7 @@ pub struct PytreeGenerator {
 }
 
 ///|
+/// Creates a `#jax.pytree` generator instance.
 pub fn PytreeGenerator::new() -> PytreeGenerator {
   { _unit: (), }
 }
@@ -68,6 +69,7 @@ pub struct FnGenerator {
 }
 
 ///|
+/// Creates a `#jax.fn` generator instance.
 pub fn FnGenerator::new() -> FnGenerator {
   { _unit: (), }
 }
@@ -213,6 +215,7 @@ pub struct GradGenerator {
 }
 
 ///|
+/// Creates a `#jax.grad` generator instance.
 pub fn GradGenerator::new() -> GradGenerator {
   { _unit: (), }
 }

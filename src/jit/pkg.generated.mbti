@@ -2,15 +2,32 @@
 package "moonbitstack/moonjax/jit"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonggml/backend",
+  "moonbitstack/moonggml/graph",
   "moonbitstack/moonjax/ir",
   "moonbitstack/moonjax/spec",
+  "moonbitstack/moonjax/tree",
 }
 
 // Values
-pub fn jit((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, donate_argnums? : Array[Int32], mesh? : DeviceMesh) -> CompiledFn
+pub fn all_gather(Array[@spec.Tensor], axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn jit((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, donate_argnums? : Array[Int32], mesh? : DeviceMesh, on_retrace? : OnRetrace, input_spec? : InputSpec) -> CompiledFn
+
+pub fn jit_state(Array[(String, @tree.VarRef[@spec.Tensor])], (Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, donate? : Bool) -> CompiledStateFn
 
 pub fn pmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, mesh? : DeviceMesh) -> @spec.Tensor raise @spec.Refused
+
+pub fn pmax(Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn pmean(Array[@spec.Tensor]) -> Array[@spec.Tensor]
+
+pub fn psum(Array[@spec.Tensor]) -> Array[@spec.Tensor]
+
+pub fn psum_scatter(Array[@spec.Tensor], axis? : Int32) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn shard_map((Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused, Array[@spec.Tensor], mesh? : DeviceMesh, in_specs? : Array[PartSpec], out_spec? : PartSpec) -> @spec.Tensor raise @spec.Refused
 
 // Errors
 
@@ -19,20 +36,73 @@ pub struct CompiledFn {
   f : (Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
   donate_argnums : Array[Int32]
   mesh : DeviceMesh
+  on_retrace : OnRetrace
+  input_spec : InputSpec?
   cache : Map[String, @ir.Jaxpr]
   mut compile_count : Int32
+  mut cache_hits : Int32
+  mut retrace_warnings : Int32
   mut last_used_ggml : Bool
+  mut last_jaxpr : @ir.Jaxpr?
 }
 pub fn CompiledFn::call(Self, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
 pub fn CompiledFn::compile_count(Self) -> Int32
+pub fn CompiledFn::stats(Self) -> JitStats
+pub fn CompiledFn::to_ggml_graph(Self, ArrayView[@spec.Tensor]) -> @graph.Graph? raise @spec.Refused
+pub fn CompiledFn::to_ir_json(Self) -> String raise @spec.Refused
 pub fn CompiledFn::used_ggml(Self) -> Bool
+
+pub struct CompiledStateFn {
+  inner : CompiledFn
+  def : @tree.GraphDef
+  tags : Array[String]
+}
+pub fn CompiledStateFn::call(Self, Array[(String, @tree.VarRef[@spec.Tensor])]) -> Unit raise @spec.Refused
+pub fn CompiledStateFn::compile_count(Self) -> Int32
 
 pub struct DeviceMesh {
   devices : Array[&@backend.Backend]
+  axis_names : Array[String]
 }
-pub fn DeviceMesh::new(devices~ : Array[&@backend.Backend]) -> Self
+pub fn DeviceMesh::new(devices~ : Array[&@backend.Backend], axis_names? : Array[String]) -> Self
 pub fn DeviceMesh::single_cpu() -> Self
 pub fn DeviceMesh::size(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InputSpec {
+  shapes : Array[@spec.SymShape]
+}
+pub fn InputSpec::from_static(Array[Array[Int32]], dtype? : @spec.DType) -> Self
+pub fn InputSpec::validate(Self, ArrayView[@spec.Tensor]) -> Unit raise @spec.Refused
+
+pub(all) struct JitConfig {
+  donate_argnums : Array[Int32]
+  on_retrace : OnRetrace
+  input_spec : InputSpec?
+  mesh : DeviceMesh
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JitStats {
+  compile_count : Int32
+  cache_hits : Int32
+  retrace_warnings : Int32
+  used_ggml : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OnRetrace {
+  Allow
+  Warn
+  Refuse
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PartSpec {
+  axes : Array[String?]
+}
+pub fn PartSpec::new(Array[String?]) -> Self
+pub fn PartSpec::replicated() -> Self
 
 pub(all) enum Sharding {
   Replicated

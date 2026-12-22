@@ -2,12 +2,18 @@
 package "moonbitstack/moonjax/trace"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonjax/ir",
   "moonbitstack/moonjax/spec",
+  "moonbitstack/moonjax/tree",
 }
 
 // Values
 pub fn associative_scan((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
+
+pub fn autocast_dtype(is_reduction? : Bool, fallback? : @spec.DType) -> @spec.DType
+
+pub fn checkify(checks? : Array[CheckKind], () -> @spec.Tensor raise @spec.Refused) -> (@spec.Tensor?, CheckError?)
 
 pub fn checkpoint((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : CheckpointPolicy) -> @spec.Tensor raise @spec.Refused
 
@@ -15,25 +21,43 @@ pub fn checkpoint_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.
 
 pub fn cond(Bool, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn current_autocast() -> AutocastPolicy?
+
 pub fn custom_root((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, (@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn eval_shape((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.ShapedArray]) -> Array[@spec.ShapedArray] raise @spec.Refused
+
 pub fn fixed_point((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn fori_loop(Int32, Int32, (Int32, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
 
+pub fn grad_state((Array[(String, @tree.VarRef[@spec.Tensor])]) -> @spec.Tensor raise @spec.Refused, Array[(String, @tree.VarRef[@spec.Tensor])], wrt? : @tree.TreeFilter) -> @tree.GraphState raise @spec.Refused
+
 pub fn hessian((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn hvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn[R] infer_mode(() -> R raise @spec.Refused) -> R raise @spec.Refused
+
+pub fn is_no_grad() -> Bool
 
 pub fn jacfwd((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn jacrev((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn jet((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
+
 pub fn jvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
 
+pub fn linearize((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
 pub fn make_jaxpr((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.ShapedArray]) -> @ir.Jaxpr raise @spec.Refused
+
+pub fn[R] no_grad(() -> R raise @spec.Refused) -> R raise @spec.Refused
 
 pub fn remat((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -41,7 +65,17 @@ pub fn remat_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tenso
 
 pub fn scan((@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
 
+pub fn scan_ckpt((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor], chunk? : Int32) -> (@spec.Tensor, Int32) raise @spec.Refused
+
+pub fn[C, X, Y] scan_pytree((C, X) -> (C, Y) raise @spec.Refused, C, Array[X]) -> (C, Array[Y]) raise @spec.Refused
+
+pub fn switch(Int32, Array[(@spec.Tensor) -> @spec.Tensor raise @spec.Refused], @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
 pub fn value_and_grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
+
+pub fn[A] value_and_grad_aux((@spec.Tensor) -> (@spec.Tensor, A) raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, A, @spec.Tensor) raise @spec.Refused
+
+pub fn value_and_grad_state((Array[(String, @tree.VarRef[@spec.Tensor])]) -> @spec.Tensor raise @spec.Refused, Array[(String, @tree.VarRef[@spec.Tensor])], wrt? : @tree.TreeFilter) -> (@spec.Tensor, @tree.GraphState) raise @spec.Refused
 
 pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
 
@@ -51,11 +85,36 @@ pub fn vmap2((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @
 
 pub fn vmap_axes((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, in_axis? : Int32, out_axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn[T : @spec.Pytree, U : @spec.Pytree] vmap_pytree((T) -> U raise @spec.Refused, T) -> U raise @spec.Refused
+
 pub fn while_loop((@spec.Tensor) -> Bool raise @spec.Refused, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn[R] with_autocast(compute_dtype? : @spec.DType, accum_dtype? : @spec.DType, () -> R raise @spec.Refused) -> R raise @spec.Refused
+
+pub fn[R] with_tape(persistent? : Bool, create_graph? : Bool, (Tape) -> R raise @spec.Refused) -> R raise @spec.Refused
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AutocastPolicy {
+  compute_dtype : @spec.DType
+  accum_dtype : @spec.DType
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CheckError {
+  kind : CheckKind
+  message : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CheckKind {
+  NaN
+  DivZero
+  Oob
+}
+
 pub(all) enum CheckpointPolicy {
   Everything
   Nothing
@@ -66,17 +125,26 @@ pub(all) enum CheckpointPolicy {
 pub struct PrngKey {
   seed : UInt64
 }
+pub fn PrngKey::bernoulli(Self, Array[Int32], p? : Double) -> @spec.Tensor raise @spec.Refused
+pub fn PrngKey::categorical(Self, @spec.Tensor) -> Int32 raise @spec.Refused
 pub fn PrngKey::fold_in(Self, UInt64) -> Self
 pub fn PrngKey::new(UInt64) -> Self
 pub fn PrngKey::normal(Self, Array[Int32], mean? : Double, std? : Double) -> @spec.Tensor raise @spec.Refused
+pub fn PrngKey::orthogonal(Self, Int32) -> @spec.Tensor raise @spec.Refused
 pub fn PrngKey::split(Self, count? : Int32) -> Array[Self]
+pub fn PrngKey::trunc_normal(Self, Array[Int32], lower? : Double, upper? : Double) -> @spec.Tensor raise @spec.Refused
 pub fn PrngKey::uniform(Self, Array[Int32], minval? : Double, maxval? : Double) -> @spec.Tensor raise @spec.Refused
 
 pub struct Tape {
   trace : VjpTrace
+  persistent : Bool
+  create_graph : Bool
+  mut closed : Bool
 }
 pub fn Tape::backward(Self, @spec.Tensor, Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
-pub fn Tape::new() -> Self
+pub fn Tape::batch_jacobian(Self, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+pub fn Tape::jacobian(Self, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+pub fn Tape::new(persistent? : Bool, create_graph? : Bool) -> Self
 pub fn Tape::watch(Self, @spec.Tensor) -> @spec.Tensor
 
 pub struct TapeEntry {

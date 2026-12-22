@@ -9,9 +9,15 @@ import {
 // Values
 pub fn eval_jaxpr(Jaxpr, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
 
+pub fn linearize_ir(Jaxpr) -> LinearizedIr
+
+pub fn lower_meta_tile(Jaxpr) -> Array[TilePlan]
+
 pub fn meta_to_prim_op(MetaPrim) -> @spec.PrimOp raise @spec.Refused
 
 pub fn prim_op_to_meta(@spec.PrimOp) -> MetaPrim
+
+pub fn transpose_ir(LinearizedIr) -> Jaxpr
 
 // Errors
 
@@ -75,6 +81,7 @@ pub fn Jaxpr::dce(Self) -> Self
 pub fn Jaxpr::new(Array[Var], Array[Eqn], Array[Var]) -> Self
 pub fn Jaxpr::optimize_egraph(Self, iter_limit? : Int32, node_limit? : Int32) -> Self
 pub fn Jaxpr::pretty(Self) -> String
+pub fn Jaxpr::to_json(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) enum LinalgOp {
@@ -88,6 +95,12 @@ pub(all) enum LinalgOp {
   Conv1d(stride~ : Int32, padding~ : Int32, dilation~ : Int32, groups~ : Int32)
   Conv2d(stride_h~ : Int32, stride_w~ : Int32, pad_h~ : Int32, pad_w~ : Int32, dil_h~ : Int32, dil_w~ : Int32, groups~ : Int32)
   Einsum(spec~ : String)
+}
+
+pub struct LinearizedIr {
+  primal : Jaxpr
+  tangent : Jaxpr
+  residuals : Array[Var]
 }
 
 #derive(Eq, @debug.Debug)
@@ -124,6 +137,13 @@ pub(all) enum ReindexOp {
   Pad(before~ : Int32, after~ : Int32, axis~ : Int32, value~ : Double)
   Gather(indices~ : Array[Int32], axis~ : Int32)
   ScatterAdd(indices~ : Array[Int32], axis~ : Int32, target_dim~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TilePlan {
+  kind : String
+  ops : Array[String]
+  fused_count : Int32
 }
 
 #derive(Eq, @debug.Debug)

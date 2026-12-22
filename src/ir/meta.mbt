@@ -1,4 +1,8 @@
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
+
 ///|
+/// Elementwise unary meta-primitive opcodes.
 #derive(Eq, @debug.Debug)
 pub(all) enum UnaryOp {
   Neg
@@ -19,6 +23,7 @@ pub(all) enum UnaryOp {
 }
 
 ///|
+/// Elementwise binary meta-primitive opcodes.
 #derive(Eq, @debug.Debug)
 pub(all) enum BinaryOp {
   Add
@@ -29,6 +34,7 @@ pub(all) enum BinaryOp {
 }
 
 ///|
+/// Spatial reindexing and layout meta-primitive opcodes.
 #derive(Eq, @debug.Debug)
 pub(all) enum ReindexOp {
   Reshape(Array[Int32])
@@ -42,6 +48,7 @@ pub(all) enum ReindexOp {
 }
 
 ///|
+/// Reduction meta-primitive opcodes.
 #derive(Eq, @debug.Debug)
 pub(all) enum ReduceOp {
   Sum(Int32?)
@@ -56,6 +63,7 @@ pub(all) enum ReduceOp {
 }
 
 ///|
+/// Linear algebra, convolution, and spectral meta-primitive opcodes.
 #derive(Eq, @debug.Debug)
 pub(all) enum LinalgOp {
   MatMul
@@ -79,6 +87,7 @@ pub(all) enum LinalgOp {
 }
 
 ///|
+/// Distributed collective communication opcodes for `shard_map`.
 #derive(Eq, @debug.Debug)
 pub(all) enum CollectiveOp {
   AllReduceSum
@@ -104,53 +113,7 @@ pub(all) enum MetaPrim {
 }
 
 ///|
-#derive(Eq, @debug.Debug)
-pub(all) struct Var {
-  id : Int32
-  aval : @spec.ShapedArray
-}
-
-///|
-#derive(Eq, @debug.Debug)
-pub(all) enum Atom {
-  Var(Var)
-  Lit(Double, @spec.ShapedArray)
-}
-
-///|
-pub fn Atom::aval(self : Atom) -> @spec.ShapedArray {
-  match self {
-    Var(v) => v.aval
-    Lit(_, a) => a
-  }
-}
-
-///|
-#derive(Eq, @debug.Debug)
-pub(all) struct Eqn {
-  prim : MetaPrim
-  inputs : Array[Atom]
-  outputs : Array[Var]
-}
-
-///|
-#derive(Eq, @debug.Debug)
-pub(all) struct Jaxpr {
-  invars : Array[Var]
-  eqns : Array[Eqn]
-  outvars : Array[Var]
-}
-
-///|
-pub fn Jaxpr::new(
-  invars : Array[Var],
-  eqns : Array[Eqn],
-  outvars : Array[Var],
-) -> Jaxpr {
-  { invars, eqns, outvars, }
-}
-
-///|
+/// Lowers a flat `@spec.PrimOp` into the canonical `MetaPrim` IR opcode.
 pub fn prim_op_to_meta(op : @spec.PrimOp) -> MetaPrim {
   match op {
     Neg => Unary(Neg)
@@ -210,6 +173,7 @@ pub fn prim_op_to_meta(op : @spec.PrimOp) -> MetaPrim {
 }
 
 ///|
+/// Converts a `MetaPrim` back to a flat `@spec.PrimOp` when representable.
 pub fn meta_to_prim_op(mp : MetaPrim) -> @spec.PrimOp raise @spec.Refused {
   match mp {
     Unary(Neg) => @spec.Neg
@@ -277,198 +241,53 @@ pub fn meta_to_prim_op(mp : MetaPrim) -> @spec.PrimOp raise @spec.Refused {
 }
 
 ///|
-/// Dead-code elimination over SSA `Jaxpr` equations.
-pub fn Jaxpr::dce(self : Jaxpr) -> Jaxpr {
-  let needed : Map[Int32, Bool] = Map([])
-  for v in self.outvars {
-    needed[v.id] = true
-  }
-  let kept_rev : Array[Eqn] = []
-  let mut i = self.eqns.length() - 1
-  while i >= 0 {
-    let eqn = self.eqns[i]
-    let mut used = false
-    for o in eqn.outputs {
-      if needed.contains(o.id) {
-        used = true
-      }
-    }
-    if used {
-      kept_rev.push(eqn)
-      for inp in eqn.inputs {
-        match inp {
-          Var(v) => needed[v.id] = true
-          Lit(_, _) => ()
-        }
-      }
-    }
-    i = i - 1
-  }
-  let eqns : Array[Eqn] = []
-  let mut j = kept_rev.length() - 1
-  while j >= 0 {
-    eqns.push(kept_rev[j])
-    j = j - 1
-  }
-  { invars: self.invars, eqns, outvars: self.outvars, }
+/// Fused tile kernel descriptor produced from `MetaPrim` chains (Jittor / moontile bridge).
+#derive(Eq, @debug.Debug)
+pub(all) struct TilePlan {
+  kind : String
+  ops : Array[String]
+  fused_count : Int32
 }
 
 ///|
-/// Common subexpression elimination on pure `Jaxpr` equations.
-pub fn Jaxpr::cse(self : Jaxpr) -> Jaxpr {
-  let seen : Map[String, Var] = Map([])
-  let remap : Map[Int32, Var] = Map([])
-  let resolve = fn(a : Atom) -> Atom {
-    match a {
-      Var(v) =>
-        match remap.get(v.id) {
-          Some(nv) => Var(nv)
-          None => Var(v)
-        }
-      Lit(x, s) => Lit(x, s)
-    }
-  }
-  let eqns : Array[Eqn] = []
-  for eqn in self.eqns {
-    let inputs = eqn.inputs.map(resolve)
-    if eqn.outputs.length() == 1 {
-      let key = "\{@debug.to_string(eqn.prim)}|\{@debug.to_string(inputs)}"
-      match seen.get(key) {
-        Some(prev_v) => remap[eqn.outputs[0].id] = prev_v
-        None => {
-          seen[key] = eqn.outputs[0]
-          eqns.push({ prim: eqn.prim, inputs, outputs: eqn.outputs, })
-        }
-      }
-    } else {
-      eqns.push({ prim: eqn.prim, inputs, outputs: eqn.outputs, })
-    }
-  }
-  let outvars = self.outvars.map(fn(v) { remap.get(v.id).unwrap_or(v) })
-  { invars: self.invars, eqns, outvars, }
-}
-
-///|
-pub fn Jaxpr::pretty(self : Jaxpr) -> String {
-  let buf = StringBuilder()
-  buf.write_string("jaxpr(")
-  for i = 0; i < self.invars.length(); i = i + 1 {
-    if i > 0 {
-      buf.write_string(", ")
-    }
-    buf.write_string(
-      "v\{self.invars[i].id}:\{@debug.to_string(self.invars[i].aval.shape)}",
-    )
-  }
-  buf.write_string(") {\n")
-  for eqn in self.eqns {
-    buf.write_string("  ")
-    for i = 0; i < eqn.outputs.length(); i = i + 1 {
-      if i > 0 {
-        buf.write_string(", ")
-      }
-      buf.write_string("v\{eqn.outputs[i].id}")
-    }
-    buf.write_string(" = \{@debug.to_string(eqn.prim)}(")
-    for i = 0; i < eqn.inputs.length(); i = i + 1 {
-      if i > 0 {
-        buf.write_string(", ")
-      }
-      match eqn.inputs[i] {
-        Var(v) => buf.write_string("v\{v.id}")
-        Lit(x, _) => buf.write_string("\{x}")
-      }
-    }
-    buf.write_string(")\n")
-  }
-  buf.write_string("  return ")
-  for i = 0; i < self.outvars.length(); i = i + 1 {
-    if i > 0 {
-      buf.write_string(", ")
-    }
-    buf.write_string("v\{self.outvars[i].id}")
-  }
-  buf.write_string("\n}")
-  buf.to_string()
-}
-
-///|
-/// Evaluate a `Jaxpr` using `Tensor` operations (dispatches through active trace stack if traced).
-pub fn eval_jaxpr(
-  jaxpr : Jaxpr,
-  args : ArrayView[@spec.Tensor],
-) -> Array[@spec.Tensor] raise @spec.Refused {
-  if args.length() != jaxpr.invars.length() {
-    raise @spec.InvalidArgument(
-      "jaxpr expected \{jaxpr.invars.length()} inputs, got \{args.length()}",
-    )
-  }
-  let env : Map[Int32, @spec.Tensor] = Map([])
-  for i = 0; i < jaxpr.invars.length(); i = i + 1 {
-    env[jaxpr.invars[i].id] = args[i]
-  }
-  let read_atom = fn(a : Atom) -> @spec.Tensor raise @spec.Refused {
-    match a {
-      Var(v) =>
-        match env.get(v.id) {
-          Some(t) => t
-          None => raise @spec.TraceEscape("unbound jaxpr var v\{v.id}")
-        }
-      Lit(x, sh) =>
-        if sh.shape.length() == 0 {
-          @spec.Tensor::scalar(x)
-        } else {
-          let vals = Array::make(sh.size(), x)
-          @spec.Tensor::from_array(vals, shape=sh.shape, dtype=sh.dtype)
-        }
+/// Groups consecutive fusable `Unary`/`Binary`/`Reindex`/`Reduce` equations into `TilePlan` kernels.
+pub fn lower_meta_tile(jaxpr : Jaxpr) -> Array[TilePlan] {
+  let plans : Array[TilePlan] = []
+  let mut cur : Array[String] = []
+  let flush = fn(kind : String) {
+    if !cur.is_empty() {
+      plans.push({ kind, ops: cur.copy(), fused_count: cur.length(), })
+      cur = []
     }
   }
   for eqn in jaxpr.eqns {
-    let ins : Array[@spec.Tensor] = []
-    for a in eqn.inputs {
-      ins.push(read_atom(a))
-    }
     match eqn.prim {
-      Cond(true_br~, false_br~) => {
-        let pred = ins[0].item() > 0.0
-        let branch_args = ins[1:].to_owned()
-        let res = if pred {
-          eval_jaxpr(true_br, branch_args[:])
-        } else {
-          eval_jaxpr(false_br, branch_args[:])
-        }
-        for i = 0; i < eqn.outputs.length(); i = i + 1 {
-          env[eqn.outputs[i].id] = res[i]
-        }
+      Unary(u) => cur.push("unary:\{@debug.to_string(u)}")
+      Binary(b) => cur.push("binary:\{@debug.to_string(b)}")
+      Select => cur.push("select")
+      Cast(dt) => cur.push("cast:\{@debug.to_string(dt)}")
+      Reindex(_) => {
+        cur.push("reindex")
+        flush("reindex_fused")
       }
-      Scan(body~, length~) => {
-        let mut carry = ins[0]
-        let xs = ins[1:]
-        for step = 0; step < length; step = step + 1 {
-          let step_args : Array[@spec.Tensor] = [carry]
-          for x in xs {
-            step_args.push(x)
-          }
-          let res = eval_jaxpr(body, step_args[:])
-          carry = res[0]
-        }
-        env[eqn.outputs[0].id] = carry
+      Reduce(_) => {
+        cur.push("reduce")
+        flush("reindex_reduce_fused")
       }
-      Collective(AllReduceSum) => env[eqn.outputs[0].id] = ins[0]
-      Collective(AllGather) => env[eqn.outputs[0].id] = ins[0]
-      Cast(dt) => env[eqn.outputs[0].id] = ins[0].cast(dtype=dt)
+      Linalg(Conv1d(..)) | Linalg(Conv2d(..)) => {
+        flush("elementwise_fused")
+        plans.push({ kind: "conv_tile", ops: ["conv"], fused_count: 1, })
+      }
       other => {
-        let pop = meta_to_prim_op(other)
-        env[eqn.outputs[0].id] = @spec.dispatch_prim(pop, ins)
+        flush("elementwise_fused")
+        plans.push({
+          kind: "op",
+          ops: [@debug.to_string(other)],
+          fused_count: 1,
+        })
       }
     }
   }
-  let outs : Array[@spec.Tensor] = []
-  for v in jaxpr.outvars {
-    match env.get(v.id) {
-      Some(t) => outs.push(t)
-      None => raise @spec.TraceEscape("unbound output var v\{v.id}")
-    }
-  }
-  outs
+  flush("elementwise_fused")
+  plans
 }

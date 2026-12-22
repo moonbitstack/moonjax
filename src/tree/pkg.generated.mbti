@@ -1,0 +1,95 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonjax/tree"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonjax/spec",
+}
+
+// Values
+pub fn combine(Array[(KeyPath, String, @spec.Tensor)], Array[(KeyPath, String, @spec.Tensor)]) -> Array[(KeyPath, String, @spec.Tensor)]
+
+pub fn filter_state(GraphDef, GraphState, TreeFilter) -> (Array[Int32], Array[Int32])
+
+pub fn[T : @spec.Pytree] flatten(T) -> (Array[@spec.Tensor], @spec.TreeDef)
+
+pub fn[T : @spec.Pytree] flatten_path(T) -> (Array[(KeyPath, @spec.Tensor)], @spec.TreeDef)
+
+pub fn[T : @spec.Pytree] leaves(T) -> Array[@spec.Tensor]
+
+pub fn[T : @spec.Pytree] map((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
+
+pub fn[T : @spec.Pytree] map_path((KeyPath, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
+
+pub fn merge(GraphDef, GraphState) -> Array[(String, VarRef[@spec.Tensor])] raise @spec.Refused
+
+pub fn partition(Array[(KeyPath, String, @spec.Tensor)], TreeFilter) -> (Array[(KeyPath, String, @spec.Tensor)], Array[(KeyPath, String, @spec.Tensor)])
+
+pub fn[T : @spec.Pytree, A] reduce(T, init~ : A, (A, @spec.Tensor) -> A) -> A
+
+pub fn split(Array[(String, VarRef[@spec.Tensor])]) -> (GraphDef, GraphState)
+
+pub fn[T : @spec.Pytree] unflatten(@spec.TreeDef, ArrayView[@spec.Tensor]) -> T raise @spec.Refused
+
+pub fn update(Array[(String, VarRef[@spec.Tensor])], GraphState) -> Unit raise @spec.Refused
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct GraphDef {
+  paths : Array[String]
+  ref_ids : Array[Int32]
+  tags : Array[String]
+  unique_ids : Array[Int32]
+  slot_of_path : Array[Int32]
+}
+
+pub(all) struct GraphState {
+  ids : Array[Int32]
+  tags : Array[String]
+  values : Array[@spec.Tensor]
+}
+pub fn GraphState::length(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum KeyEntry {
+  Attr(String)
+  Index(Int32)
+  Key(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct KeyPath {
+  entries : Array[KeyEntry]
+}
+pub fn KeyPath::to_string(Self) -> String
+
+pub(all) enum TreeFilter {
+  All
+  None_
+  Tag(String)
+  PathPrefix(String)
+  Any(Array[TreeFilter])
+  Both(Array[TreeFilter])
+  Not(TreeFilter)
+  Custom((KeyPath, String) -> Bool)
+}
+pub fn TreeFilter::matches(Self, KeyPath, String) -> Bool
+pub fn TreeFilter::negate(Self) -> Self
+pub impl BitAnd for TreeFilter
+pub impl BitOr for TreeFilter
+
+pub struct VarRef[T] {
+  id : Int32
+  tag : String
+  mut value : T
+}
+pub fn[T] VarRef::get(Self[T]) -> T
+pub fn[T] VarRef::new(T, tag? : String) -> Self[T]
+pub fn[T] VarRef::set(Self[T], T) -> Unit
+pub fn[T] VarRef::share(Self[T]) -> Self[T]
+
+// Type aliases
+
+// Traits

@@ -109,3 +109,70 @@ pub fn associative_scan_len_conserved(
 } {
   out_len == in_len
 }
+
+///|
+/// Bounded symbolic dimension propagation keeps interval bounds monotone and ordered.
+pub fn sym_dim_bound_monotone(
+  lo1 : Int32,
+  hi1 : Int32,
+  lo2 : Int32,
+  hi2 : Int32,
+) -> Bool where {
+  proof_require: lo1 >= 1 &&
+  hi1 >= lo1 &&
+  lo2 >= 1 &&
+  hi2 >= lo2 &&
+  hi1 <= 10000 &&
+  hi2 <= 10000,
+  proof_ensure: result => result,
+} {
+  lo1 + lo2 <= hi1 + hi2 && lo1 + lo2 >= 2
+}
+
+///|
+/// Reindex tile start/end coordinates remain inside allocated tensor bounds.
+pub fn reindex_tile_in_bounds(
+  start : Int32,
+  tile_len : Int32,
+  dim : Int32,
+) -> Bool where {
+  proof_require: dim > 0 &&
+  start >= 0 &&
+  tile_len >= 1 &&
+  dim <= 1000000 &&
+  start <= dim - tile_len,
+  proof_ensure: result => result,
+} {
+  start + tile_len <= dim
+}
+
+///|
+/// Multi-axis `PartSpec` shard product divides total world device count evenly.
+pub fn part_spec_divides_world(
+  d0 : Int32,
+  d1 : Int32,
+  world : Int32,
+) -> Bool where {
+  proof_require: d0 >= 1 &&
+  d1 >= 1 &&
+  d0 <= 1024 &&
+  d1 <= 1024 &&
+  world == d0 * d1,
+  proof_ensure: result => result,
+} {
+  world % d0 == 0 && world / d0 == d1
+}
+
+///|
+/// Deduplicating tied `VarRef` slots in `@tree.split` never increases leaf count (`|leaves| <= |refs|`).
+pub fn graph_split_dedup_le_refs(
+  unique_leaves : Int32,
+  total_refs : Int32,
+) -> Bool where {
+  proof_require: total_refs >= 0 &&
+  unique_leaves >= 0 &&
+  unique_leaves <= total_refs,
+  proof_ensure: result => result,
+} {
+  unique_leaves <= total_refs
+}

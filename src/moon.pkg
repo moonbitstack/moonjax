@@ -4,4 +4,15 @@ import {
   "moonbitstack/moonjax/jit",
   "moonbitstack/moonjax/spec",
   "moonbitstack/moonjax/trace",
+  "moonbitstack/moonjax/tree",
 }
+
+import {
+  "moonbitlang/core/math",
+  "moonbitstack/moonggml/cpu",
+  "moonbitstack/moonjax/ir",
+  "moonbitstack/moonjax/jit",
+  "moonbitstack/moonjax/spec",
+  "moonbitstack/moonjax/trace",
+  "moonbitstack/moonjax/tree",
+} for "test"

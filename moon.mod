@@ -1,6 +1,6 @@
 name = "moonbitstack/moonjax"
 
-version = "0.2.1"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -12,6 +12,8 @@ keywords = [
   "autodiff",
   "differentiable-programming",
   "jax",
+  "flax",
+  "nnx",
   "grad",
   "jvp",
   "vjp",
@@ -19,21 +21,24 @@ keywords = [
   "vmap",
   "jit",
   "pytree",
-  "ai",
+  "taylor-jet",
+  "mixed-precision",
+  "shard-map",
   "scientific-computing",
-  "moonbit",
+  "machine-learning",
+  "deep-learning",
 ]
 
-description = "Pure differentiable programming and composable function transforms for MoonBit: 3-state Tensor, Pytree, trace stack, #jax macros and moonggml JIT."
+description = "Pure differentiable programming and composable function transforms: 3-state Tensor, NNX GraphDef split/merge, Jaxpr IR, #jax macros, Taylor jet, and moonggml JIT."
 
 import {
   "moonbitlang/parser@0.4.9",
   "moonbitstack/moonast@0.3.3",
-  "moonbitstack/moonggml@0.1.4",
+  "moonbitstack/moonggml@0.1.5",
   "moonbitstack/moonnum@0.4.3",
   "moonbitstack/moonrand@0.2.3",
   "moonbitstack/moonstl@0.6.1",
-  "moonbitstack/moonvec@0.2.4",
+  "moonbitstack/moonvec@0.2.5",
 }
 
 source = "src"

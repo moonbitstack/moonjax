@@ -1,28 +1,5 @@
-///|
-pub(all) enum Sharding {
-  Replicated
-  Sharded(Int32)
-}
-
-///|
-pub struct DeviceMesh {
-  devices : Array[&@backend.Backend]
-}
-
-///|
-pub fn DeviceMesh::new(devices~ : Array[&@backend.Backend]) -> DeviceMesh {
-  { devices, }
-}
-
-///|
-pub fn DeviceMesh::single_cpu() -> DeviceMesh {
-  { devices: [@cpu.Cpu::new()], }
-}
-
-///|
-pub fn DeviceMesh::size(self : DeviceMesh) -> Int32 {
-  self.devices.length()
-}
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
 
 ///|
 fn ndarray_to_ggml_f32(
@@ -35,7 +12,6 @@ fn ndarray_to_ggml_f32(
     fs.push(Float::from_double(v))
   }
   let sh = nd.shape()
-  // ggml uses [ne0, ne1, ...] innermost-first; 1D/scalar/2D map cleanly
   let ne : Array[Int32] = if sh.length() == 0 {
     [1]
   } else if sh.length() == 2 {
@@ -207,7 +183,6 @@ fn lower_jaxpr_to_ggml(
           },
         )
       @ir.Linalg(@ir.MatMul) =>
-        // a:[M,K] (ggml [K,M]), b:[K,N] (ggml [N,K]) -> transpose(b) then mul_mat
         if ins[0].ndim() == 2 && ins[1].ndim() == 2 {
           let bt = ctx.transpose(ins[1]) catch {
             err => raise @spec.ShapeMismatch("\{err}")
@@ -245,35 +220,89 @@ pub struct CompiledFn {
   f : (Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
   donate_argnums : Array[Int32]
   mesh : DeviceMesh
+  on_retrace : OnRetrace
+  input_spec : InputSpec?
   cache : Map[String, @ir.Jaxpr]
   mut compile_count : Int32
+  mut cache_hits : Int32
+  mut retrace_warnings : Int32
   mut last_used_ggml : Bool
+  mut last_jaxpr : @ir.Jaxpr?
 }
 
 ///|
+/// Compiles a pure MoonBit tensor function into a cached `CompiledFn` with optional `InputSpec` guard.
 pub fn jit(
   f : (Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused,
   donate_argnums~ : Array[Int32] = [],
   mesh~ : DeviceMesh = DeviceMesh::single_cpu(),
+  on_retrace~ : OnRetrace = Allow,
+  input_spec? : InputSpec,
 ) -> CompiledFn {
   {
     f,
     donate_argnums,
     mesh,
+    on_retrace,
+    input_spec,
     cache: Map([]),
     compile_count: 0,
+    cache_hits: 0,
+    retrace_warnings: 0,
     last_used_ggml: false,
+    last_jaxpr: None,
   }
 }
 
 ///|
+/// Number of distinct `(shape, dtype)` compilations performed.
 pub fn CompiledFn::compile_count(self : CompiledFn) -> Int32 {
   self.compile_count
 }
 
 ///|
+/// Whether the most recent invocation executed via `moonggml` graph arena.
 pub fn CompiledFn::used_ggml(self : CompiledFn) -> Bool {
   self.last_used_ggml
+}
+
+///|
+/// Returns full compilation telemetry snapshot.
+pub fn CompiledFn::stats(self : CompiledFn) -> JitStats {
+  {
+    compile_count: self.compile_count,
+    cache_hits: self.cache_hits,
+    retrace_warnings: self.retrace_warnings,
+    used_ggml: self.last_used_ggml,
+  }
+}
+
+///|
+/// Exports the most recently compiled `Jaxpr` as deterministic JSON for offline runtime handoff.
+pub fn CompiledFn::to_ir_json(self : CompiledFn) -> String raise @spec.Refused {
+  match self.last_jaxpr {
+    Some(j) => j.to_json()
+    None => raise @spec.InvalidArgument("CompiledFn has not been traced yet")
+  }
+}
+
+///|
+/// Lowers the most recently compiled `Jaxpr` directly into a standalone `moonggml.Graph`.
+pub fn CompiledFn::to_ggml_graph(
+  self : CompiledFn,
+  example_args : ArrayView[@spec.Tensor],
+) -> @graph.Graph? raise @spec.Refused {
+  let jaxpr = match self.last_jaxpr {
+    Some(j) => j
+    None => {
+      let _ = self.call(example_args)
+      self.last_jaxpr.unwrap()
+    }
+  }
+  match lower_jaxpr_to_ggml(jaxpr, example_args, self.donate_argnums) {
+    Some((g, _, _)) => Some(g)
+    None => None
+  }
 }
 
 ///|
@@ -286,14 +315,32 @@ fn sig_of(args : ArrayView[@spec.Tensor]) -> String {
 }
 
 ///|
+/// Executes the compiled function, enforcing `InputSpec` and `OnRetrace` guards.
 pub fn CompiledFn::call(
   self : CompiledFn,
   args : ArrayView[@spec.Tensor],
 ) -> Array[@spec.Tensor] raise @spec.Refused {
+  match self.input_spec {
+    Some(spec) => spec.validate(args)
+    None => ()
+  }
   let key = sig_of(args)
   let jaxpr = match self.cache.get(key) {
-    Some(j) => j
+    Some(j) => {
+      self.cache_hits = self.cache_hits + 1
+      j
+    }
     None => {
+      if self.compile_count > 0 {
+        match self.on_retrace {
+          Refuse =>
+            raise @spec.InvalidArgument(
+              "jit retrace refused for new signature \{key} (already compiled \{self.compile_count} time(s))",
+            )
+          Warn => self.retrace_warnings = self.retrace_warnings + 1
+          Allow => ()
+        }
+      }
       let avals : Array[@spec.ShapedArray] = []
       for a in args {
         avals.push(a.aval())
@@ -304,9 +351,11 @@ pub fn CompiledFn::call(
         .dce()
       self.cache[key] = traced
       self.compile_count = self.compile_count + 1
+      self.last_jaxpr = Some(traced)
       traced
     }
   }
+  self.last_jaxpr = Some(jaxpr)
   match lower_jaxpr_to_ggml(jaxpr, args, self.donate_argnums) {
     Some((graph, out_ts, out_avals)) => {
       let sched = @sched.Sched::arena(backends=self.mesh.devices) catch {
@@ -337,12 +386,43 @@ pub fn CompiledFn::call(
 }
 
 ///|
-/// Parallel map across `mesh` shards along axis 0.
-pub fn pmap(
-  f : (@spec.Tensor) -> @spec.Tensor raise @spec.Refused,
-  x : @spec.Tensor,
-  mesh~ : DeviceMesh = DeviceMesh::single_cpu(),
-) -> @spec.Tensor raise @spec.Refused {
-  let _ = mesh
-  @trace.vmap(f, x)
+/// Stateful Flax NNX JIT wrapper (`nnx.jit`): splits `VarRef` graph, runs cached compiled kernel
+/// with buffer donation, and updates live references in place on exit.
+pub struct CompiledStateFn {
+  inner : CompiledFn
+  def : @tree.GraphDef
+  tags : Array[String]
+}
+
+///|
+/// Wraps a pure state-transition function `Array[Tensor] -> Array[Tensor]` for stateful `VarRef` execution.
+pub fn jit_state(
+  refs : Array[(String, @tree.VarRef[@spec.Tensor])],
+  step : (Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused,
+  donate~ : Bool = true,
+) -> CompiledStateFn {
+  let (def, state) = @tree.split(refs)
+  let donate_argnums = if donate {
+    Array::makei(state.values.length(), fn(i) { i })
+  } else {
+    []
+  }
+  { inner: jit(step, donate_argnums~), def, tags: state.tags, }
+}
+
+///|
+/// Executes the compiled stateful step and updates all `VarRef` slots in place.
+pub fn CompiledStateFn::call(
+  self : CompiledStateFn,
+  refs : Array[(String, @tree.VarRef[@spec.Tensor])],
+) -> Unit raise @spec.Refused {
+  let (_, state) = @tree.split(refs)
+  let next_vals = self.inner.call(state.values[:])
+  @tree.update(refs, { ids: state.ids, tags: self.tags, values: next_vals, })
+}
+
+///|
+/// Number of distinct compilations performed by this stateful JIT wrapper.
+pub fn CompiledStateFn::compile_count(self : CompiledStateFn) -> Int32 {
+  self.inner.compile_count()
 }
