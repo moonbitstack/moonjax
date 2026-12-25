@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonjax/jit"
 
 import {
@@ -8,6 +8,7 @@ import {
   "moonbitstack/moonjax/ir",
   "moonbitstack/moonjax/spec",
   "moonbitstack/moonjax/tree",
+  "moonbitstack/moonknob",
 }
 
 // Values
@@ -81,6 +82,9 @@ pub(all) struct JitConfig {
   input_spec : InputSpec?
   mesh : DeviceMesh
 }
+pub fn JitConfig::default() -> Self
+#callsite(autofill(loc))
+pub fn JitConfig::resolve(config? : Self, donate_argnums? : Array[Int32], on_retrace? : OnRetrace, input_spec? : InputSpec?, mesh? : DeviceMesh, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self raise @spec.Refused
 
 #derive(Eq, @debug.Debug)
 pub(all) struct JitStats {

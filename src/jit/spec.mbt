@@ -60,6 +60,59 @@ pub(all) struct JitConfig {
 }
 
 ///|
+/// Default `jit` configuration: no donated buffers, `Allow` retrace, single CPU mesh.
+pub fn JitConfig::default() -> JitConfig {
+  {
+    donate_argnums: [],
+    on_retrace: Allow,
+    input_spec: None,
+    mesh: DeviceMesh::single_cpu(),
+  }
+}
+
+///|
+/// Merge preset, `config`, and flat overrides via `@moonknob` three-tier
+/// precedence (`Preset < Config < Flat`), settling conflicts with `clash`.
+#callsite(autofill(loc))
+pub fn JitConfig::resolve(
+  config~ : JitConfig = JitConfig::default(),
+  donate_argnums? : Array[Int32],
+  on_retrace? : OnRetrace,
+  input_spec? : InputSpec?,
+  mesh? : DeviceMesh,
+  wins~ : @moonknob.Wins = Extra,
+  clash~ : @moonknob.OnClash[JitConfig] = Ignore,
+  loc~ : SourceLoc,
+) -> JitConfig raise @spec.Refused {
+  let merge = @moonknob.Merge::new(wins)
+  let donate = merge.pick(
+    "donate_argnums",
+    config.donate_argnums,
+    donate_argnums,
+  )
+  let retrace = merge.pick("on_retrace", config.on_retrace, on_retrace)
+  let spec = merge.pick("input_spec", config.input_spec, input_spec)
+  let resolved_mesh = match (wins, mesh) {
+    (@moonknob.Extra, Some(m)) => m
+    _ => config.mesh
+  }
+  for idx in donate {
+    if idx < 0 {
+      raise @spec.InvalidArgument(
+        "JitConfig donate_argnums must be non-negative, got \{idx}",
+      )
+    }
+  }
+  let merged : JitConfig = {
+    donate_argnums: donate,
+    on_retrace: retrace,
+    input_spec: spec,
+    mesh: resolved_mesh,
+  }
+  merge.settle(clash, config, merged, "JitConfig::resolve", loc~)
+}
+
+///|
 /// Compilation telemetry reported by `CompiledFn::stats`.
 #derive(Eq, @debug.Debug)
 pub(all) struct JitStats {

@@ -19,3 +19,38 @@ test "jit caches compilation and lowers to moonggml" {
   let pm = @jit.pmap(z => z + @spec.Tensor::scalar(1.0), a).to_doubles()
   assert_true((pm[0] - 2.0).abs() < 1.0e-6)
 }
+
+///|
+test "JitConfig::resolve merges overrides via moonknob and validates donate_argnums" {
+  let base = @jit.JitConfig::default()
+  let merged = @jit.JitConfig::resolve(
+    config=base,
+    donate_argnums=[0, 2],
+    on_retrace=@jit.Refuse,
+  )
+  assert_eq(merged.donate_argnums, [0, 2])
+  assert_eq(merged.on_retrace, @jit.Refuse)
+  // Base-wins keeps config fields while recording clashes
+  let mut clashed : Array[String] = []
+  let kept = @jit.JitConfig::resolve(
+    config=merged,
+    on_retrace=@jit.Warn,
+    wins=@moonknob.Base,
+    clash=@moonknob.Handle(c => {
+      clashed = c.names
+      c.merged
+    }),
+  )
+  assert_eq(kept.on_retrace, @jit.Refuse)
+  assert_eq(clashed, ["on_retrace"])
+  // Negative donate index must raise InvalidArgument
+  let mut rejected = false
+  let _ = @jit.JitConfig::resolve(donate_argnums=[-1]) catch {
+    @spec.InvalidArgument(_) => {
+      rejected = true
+      base
+    }
+    _ => base
+  }
+  assert_true(rejected)
+}

@@ -1,6 +1,6 @@
 name = "moonbitstack/moonjax"
 
-version = "0.3.0"
+version = "0.3.1"
 
 readme = "README.md"
 
@@ -32,13 +32,14 @@ keywords = [
 description = "Pure differentiable programming and composable function transforms: 3-state Tensor, NNX GraphDef split/merge, Jaxpr IR, #jax macros, Taylor jet, and moonggml JIT."
 
 import {
+  "moonbitstack/moonknob@0.4.0",
   "moonbitlang/parser@0.4.9",
-  "moonbitstack/moonast@0.3.3",
-  "moonbitstack/moonggml@0.1.5",
-  "moonbitstack/moonnum@0.4.3",
-  "moonbitstack/moonrand@0.2.3",
-  "moonbitstack/moonstl@0.6.1",
-  "moonbitstack/moonvec@0.2.5",
+  "moonbitstack/moonast@0.4.0",
+  "moonbitstack/moonggml@0.1.6",
+  "moonbitstack/moonnum@0.5.0",
+  "moonbitstack/moonrand@0.3.1",
+  "moonbitstack/moonstl@0.7.1",
+  "moonbitstack/moonvec@0.2.6",
 }
 
 source = "src"
