@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%20fill='none'%3E%3Cpath%20d='M8%2046C8%2022%2025%2010%2036%2018C47%2026%2032%2034%2025%2042C18%2050%2024%2058%2036%2055C50%2052%2055%2034%2056%2020'%20stroke='%23141413'%20stroke-width='4.4'%20stroke-linecap='round'/%3E%3Ccircle%20cx='57'%20cy='17'%20r='4'%20fill='%23d42a1e'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide · moonjax</title>
+<meta name="description" content="A progressive guide to moonjax: tensors, grad, jvp, vjp, jacobians, higher-order derivatives, vmap, pytrees, tapes, control flow, Jaxpr and JIT lowering.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="assets/site.js"></script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="moonjax home">
+      <img src="assets/logo.svg" alt="" width="24" height="24">moonjax
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="./">Home</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="api.html">API</a>
+      <a href="lab.html">Lab</a>
+      <button type="button" class="theme-toggle" data-theme-toggle>Dark</button>
+      <a class="gh" href="https://github.com/moonbitstack/moonjax" aria-label="GitHub repository">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <div class="doc-layout">
+    <aside class="toc" aria-label="Contents">
+      <p>Contents</p>
+      <ol>
+        <li><a href="#tensors">Tensors</a></li>
+        <li><a href="#gradient">First derivative</a></li>
+        <li><a href="#forward-reverse">Forward &amp; reverse</a></li>
+        <li><a href="#higher-order">Higher order &amp; vmap</a></li>
+        <li><a href="#pytrees">Pytrees &amp; tapes</a></li>
+        <li><a href="#control-flow">Control flow &amp; remat</a></li>
+        <li><a href="#jaxpr">Typed SSA</a></li>
+        <li><a href="#jit">JIT &amp; pmap</a></li>
+        <li><a href="#macros">Compile-time macros</a></li>
+        <li><a href="#arrays">Arrays &amp; convolution</a></li>
+        <li><a href="#trees">State trees</a></li>
+        <li><a href="#precision">Jets &amp; mixed precision</a></li>
+      </ol>
+    </aside>
+
+    <article class="doc">
+      <header class="page-head rise">
+        <p class="eyebrow">Progressive guide</p>
+        <h1>From one derivative to nested transforms.</h1>
+        <p class="sub">Every snippet compiles as written and every output below comes from running it. Read in order to cover every package of moonjax, from <code>spec</code> and <code>trace</code> to <code>tree</code>, <code>ast</code>, <code>jit</code> and <code>laws</code>.</p>
+      </header>
+
+      <div class="note"><b>Install.</b> Run <code>moon add moonbitstack/moonjax</code> in a MoonBit project, or add <code>"moonbitstack/moonjax"</code> to the dependencies in <code>moon.mod</code>. This guide uses the root module <code>@moonjax</code> plus the packages <code>@spec</code>, <code>@trace</code>, <code>@tree</code>, <code>@ast</code> and <code>@gen</code>.</div>
+
+      <section class="chapter" id="tensors">
+        <p class="kicker">01 / spec</p>
+        <h2>Start with tensors</h2>
+        <p>A <code>Tensor</code> has three states and ten dtypes (<code>F64</code>, <code>F32</code>, <code>F16</code>, <code>Bf16</code>, <code>F8E4M3</code>, <code>F8E5M2</code>, <code>I32</code>, <code>Bool</code>, <code>C64</code>, <code>C128</code>): <code>Eager</code> wraps a <code>moonvec.NDArray</code> and evaluates immediately, <code>Symbolic</code> carries only shape and dtype, and <code>Traced</code> is a node on an active trace stack. Everyday code always works on <code>Tensor</code>; operators and methods are available everywhere.</p>
+<pre data-lang="mbt">test "guide tensors" {
+  let x = @moonjax.Tensor::from_array([1.5, -0.5, 2.0], shape=[3])
+  assert_eq(x.shape(), [3])
+  assert_eq(x.ndim(), 1)
+  assert_eq(x.size(), 3)
+  assert_true((x.sum().item() - 3.0).abs() &lt; 1.0e-12)
+  assert_true(((x * x).sum().item() - 6.5).abs() &lt; 1.0e-12)
+  let y = @moonjax.Tensor::from_array(
+    [1.0, 2.0, 3.0, 4.0],
+    shape=[2, 2],
+  )
+  assert_eq(y.shape(), [2, 2])
+  assert_eq(y.sum(axis=1).to_doubles(), [3.0, 7.0])
+}</pre>
+<pre class="out" data-label="Output">shape = [3]   ndim = 1   size = 3
+sum = 3.0   sum of squares = 6.5
+y.sum(axis=1) = [3.0, 7.0]</pre>
+        <p>Shapes are <code>Int32</code> arrays; a scalar tensor has the empty shape <code>[]</code>, and <code>item()</code> reads its value.</p>
+      </section>
+
+      <section class="chapter" id="gradient">
+        <p class="kicker">02 / trace</p>
+        <h2>First derivative</h2>
+        <p><code>grad</code> differentiates a scalar-valued function in reverse mode, <code>value_and_grad</code> returns value and gradient together, and <code>hessian</code> returns the full second-order matrix. The Rosenbrock function below is evaluated at <code>x = [1.2, 1.5]</code> with all three.</p>
+<pre data-lang="mbt">fn guide_rosenbrock(x : @spec.Tensor) -> @spec.Tensor raise @spec.Refused {
+  let one = @spec.Tensor::scalar(1.0)
+  let hundred = @spec.Tensor::scalar(100.0)
+  let e0 = @spec.Tensor::from_array([1.0, 0.0], shape=[1, 2])
+  let e1 = @spec.Tensor::from_array([0.0, 1.0], shape=[1, 2])
+  let xv = x.reshape([2, 1])
+  let x0 = e0.matmul(xv).reshape([])
+  let x1 = e1.matmul(xv).reshape([])
+  let t1 = one - x0
+  let t2 = x1 - x0 * x0
+  t1 * t1 + hundred * t2 * t2
+}
+
+test "guide gradient" {
+  let x = @moonjax.Tensor::from_array([1.2, 1.5], shape=[2])
+  let (v, g) = @moonjax.value_and_grad(guide_rosenbrock, x)
+  let gs = g.to_doubles()
+  assert_true((v.item() - 0.4).abs() &lt; 1.0e-10)
+  assert_true((gs[0] + 28.4).abs() &lt; 1.0e-9)
+  assert_true((gs[1] - 12.0).abs() &lt; 1.0e-9)
+  let h = @moonjax.hessian(guide_rosenbrock, x)
+  assert_eq(h.shape(), [2, 2])
+  let hs = h.to_doubles()
+  assert_true((hs[0] - 1130.0).abs() &lt; 1.0e-6)
+  assert_true((hs[1] + 480.0).abs() &lt; 1.0e-6)
+  assert_true((hs[3] - 200.0).abs() &lt; 1.0e-6)
+}</pre>
+<pre class="out" data-label="Output">value = 0.40000000000000063
+gradient = [-28.400000000000027, 12.00000000000001]
+hessian = [[1130, -480], [-480, 200]]   (shape [2, 2])</pre>
+        <p>The function can be any traceable closure, anonymous function or nested call. As long as the output is scalar, reverse mode propagates the cotangent all the way back to the input.</p>
+      </section>
+
+      <section class="chapter" id="forward-reverse">
+        <p class="kicker">03 / jvp · vjp</p>
+        <h2>Forward mode and pullbacks</h2>
+        <p><code>jvp(f, x, v)</code> evaluates primal and directional derivative together with no tape; <code>vjp(f, x)</code> returns the primal plus a closure that pulls any cotangent back to the input. For vector-valued functions, <code>jacfwd</code> and <code>jacrev</code> build the full Jacobian.</p>
+<pre data-lang="mbt">test "guide forward and reverse" {
+  let x = @moonjax.Tensor::from_array([1.0, 2.0], shape=[2])
+  let v = @moonjax.Tensor::from_array([0.5, -1.0], shape=[2])
+  let cube = fn(z : @moonjax.Tensor) -> @moonjax.Tensor raise @moonjax.Refused {
+    (z * z * z).sum()
+  }
+  let (y, dy) = @moonjax.jvp(cube, x, v)
+  assert_true((y.item() - 9.0).abs() &lt; 1.0e-12)
+  assert_true((dy.item() + 10.5).abs() &lt; 1.0e-12)
+  let (yv, pullback) = @moonjax.vjp(cube, x)
+  assert_true((yv.item() - 9.0).abs() &lt; 1.0e-12)
+  let g = pullback(@moonjax.Tensor::scalar(1.0)).to_doubles()
+  assert_eq(g, [3.0, 12.0])
+}
+
+test "guide jacobians" {
+  let x = @moonjax.Tensor::from_array([1.0, 2.0], shape=[2])
+  let quad = fn(z : @moonjax.Tensor) -> @moonjax.Tensor raise @moonjax.Refused {
+    z * z + z
+  }
+  let jf = @moonjax.jacfwd(quad, x)
+  let jr = @moonjax.jacrev(quad, x)
+  assert_eq(jf.shape(), [2, 2])
+  assert_eq(jf.to_doubles(), [3.0, 0.0, 0.0, 5.0])
+  assert_eq(jr.to_doubles(), jf.to_doubles())
+}</pre>
+<pre class="out" data-label="Output">jvp   y = 9   dy = -10.5
+vjp   y = 9   pullback = [3, 12]
+jacfwd(jacrev) = [[3, 0], [0, 5]]</pre>
+        <p>Forward mode pays one multiply-add per primitive and suits few inputs with many outputs; reverse mode needs a single backward sweep to obtain gradients for every input.</p>
+      </section>
+
+      <section class="chapter" id="higher-order">
+        <p class="kicker">04 / hessian · vmap</p>
+        <h2>Higher order and vectorisation</h2>
+        <p>Every transform is a level on the same trace stack, so nesting is unrestricted. Wrapping <code>grad</code> in <code>grad</code> yields second derivatives and once more yields third; <code>vmap</code> inserts a batch axis on axis 0 and applies <code>grad</code> to a whole batch at once.</p>
+<pre data-lang="mbt">test "guide higher order and vmap" {
+  let t = @moonjax.Tensor::scalar(2.0)
+  let f = fn(s : @moonjax.Tensor) -> @moonjax.Tensor raise @moonjax.Refused {
+    s * s * s * s
+  }
+  let d1 = @moonjax.grad(f, t)
+  let d2 = @moonjax.grad(fn(s) { @moonjax.grad(f, s) }, t)
+  let d3 = @moonjax.grad(
+    fn(s) { @moonjax.grad(fn(u) { @moonjax.grad(f, u) }, s) },
+    t,
+  )
+  assert_eq(d1.item(), 32.0)
+  assert_eq(d2.item(), 48.0)
+  assert_eq(d3.item(), 48.0)
+
+  let x = @moonjax.Tensor::from_array([1.0, 2.0], shape=[2])
+  let h = @moonjax.hessian(fn(z) { (z * z * z).sum() }, x)
+  assert_eq(h.shape(), [2, 2])
+  assert_eq(h.to_doubles(), [6.0, 0.0, 0.0, 12.0])
+
+  let batch = @moonjax.Tensor::from_array([1.0, 2.0, 3.0, 4.0], shape=[2, 2])
+  let vg = @moonjax.vmap(
+    z => @moonjax.grad(u => (u * u * u).sum(), z),
+    batch,
+  )
+  assert_eq(vg.shape(), [2, 2])
+  assert_eq(vg.to_doubles(), [3.0, 12.0, 27.0, 48.0])
+}</pre>
+<pre class="out" data-label="Output">d/dt(t⁴)      = 32
+d²/dt²(t⁴)    = 48
+d³/dt³(t⁴)    = 48
+hessian       = [[6, 0], [0, 12]]
+vmap(grad)    = [[3, 12], [27, 48]]</pre>
+      </section>
+
+      <section class="chapter" id="pytrees">
+        <p class="kicker">05 / pytree · tape</p>
+        <h2>Pytrees and imperative tapes</h2>
+        <p><code>Pytree</code> treats arbitrarily nested tuples and arrays as leaves; <code>grad_pytree</code> returns gradients in the original structure, while <code>tree_leaves</code> and <code>tree_map</code> inspect and map them. For imperative dynamic control flow, watch inputs on a <code>Tape</code> and call <code>backward</code> after any <code>while</code> loop.</p>
+<pre data-lang="mbt">test "guide pytrees and tape" {
+  let pair = (
+    @moonjax.Tensor::scalar(3.0),
+    @moonjax.Tensor::scalar(2.0),
+  )
+  let pg = @moonjax.grad_pytree(
+    (p : (@moonjax.Tensor, @moonjax.Tensor)) => {
+      let (a, b) = p
+      a * a + b * b * b
+    },
+    pair,
+  )
+  assert_eq(pg.0.item(), 6.0)
+  assert_eq(pg.1.item(), 12.0)
+  assert_eq(@moonjax.tree_leaves(pair).length(), 2)
+
+  let tape = @trace.Tape::new()
+  let x = tape.watch(@moonjax.Tensor::scalar(2.0))
+  let mut y = x
+  let mut step = 0
+  while step &lt; 2 {
+    y = y * y
+    step = step + 1
+  }
+  let g = tape.backward(y, [x])[0]
+  assert_eq(g.item(), 32.0)
+}</pre>
+<pre class="out" data-label="Output">grad_pytree (a² + b³) at (3, 2) = (6, 12)
+tree_leaves = 2
+Tape: x -> x² -> x⁴ at x = 2, backward = 32</pre>
+        <p>Note that <code>tape.backward</code> pops its trace handler when it finishes, and the returned array follows the order of the watched targets.</p>
+      </section>
+
+      <section class="chapter" id="control-flow">
+        <p class="kicker">06 / cond · scan · remat</p>
+        <h2>Control flow and rematerialisation</h2>
+        <p><code>cond</code> selects between two differentiable branches, <code>scan</code> folds a step over a sequence and returns the final carry plus per-step outputs, and <code>remat_vjp</code> discards activations in the forward pass and recomputes them inside the pullback.</p>
+<pre data-lang="mbt">test "guide control flow" {
+  let yes = @moonjax.cond(
+    true,
+    z => z * z,
+    z => -z,
+    @moonjax.Tensor::scalar(3.0),
+  )
+  let no = @moonjax.cond(
+    false,
+    z => z * z,
+    z => -z,
+    @moonjax.Tensor::scalar(3.0),
+  )
+  assert_eq(yes.item(), 9.0)
+  assert_eq(no.item(), -3.0)
+
+  let (carry, ys) = @moonjax.scan(
+    (c, inp) => (c + inp, (c + inp) * @moonjax.Tensor::scalar(2.0)),
+    @moonjax.Tensor::scalar(0.0),
+    [
+      @moonjax.Tensor::scalar(1.0),
+      @moonjax.Tensor::scalar(2.0),
+      @moonjax.Tensor::scalar(3.0),
+    ],
+  )
+  assert_eq(carry.item(), 6.0)
+  assert_eq(ys.length(), 3)
+  assert_eq(ys[0].item(), 2.0)
+  assert_eq(ys[1].item(), 6.0)
+  assert_eq(ys[2].item(), 12.0)
+
+  let calls : Ref[Int32] = { val: 0 }
+  let (y, pullback) = @moonjax.remat_vjp(
+    z => {
+      calls.val = calls.val + 1
+      z * z * z
+    },
+    @moonjax.Tensor::scalar(3.0),
+  )
+  assert_eq(y.item(), 27.0)
+  assert_eq(calls.val, 1)
+  let grad = pullback(@moonjax.Tensor::scalar(1.0))
+  assert_eq(grad.item(), 27.0)
+  assert_eq(calls.val, 2)
+}</pre>
+<pre class="out" data-label="Output">cond true = 9   cond false = -3
+scan carry = 6   ys = (2, 6, 12)
+remat y = 27   calls before = 1   after pullback = 2   grad = 27</pre>
+      </section>
+
+      <section class="chapter" id="jaxpr">
+        <p class="kicker">07 / ir</p>
+        <h2>Typed SSA: the Jaxpr</h2>
+        <p><code>make_jaxpr</code> captures a runtime trace as a <code>Jaxpr</code> built from twelve meta-primitives. <code>dce()</code> removes unused equations, <code>cse()</code> merges duplicate subexpressions, <code>pretty()</code> prints readable SSA, and <code>eval_jaxpr</code> evaluates it on tensors.</p>
+<pre data-lang="mbt">test "guide jaxpr" {
+  let jp = @moonjax.make_jaxpr(
+    args => {
+      let a = args[0]
+      let _dead = a + a
+      let b = a * a
+      let c = a * a
+      [a + b + c]
+    },
+    [@moonjax.ShapedArray::new([2])],
+  )
+  assert_eq(jp.eqns.length(), 5)
+  let reduced = jp.dce().cse()
+  assert_eq(reduced.eqns.length(), 3)
+  let text = reduced.pretty()
+  assert_true(text.contains("jaxpr(v0:[2])"))
+  assert_true(text.contains("Binary(Mul)"))
+  let out = @moonjax.eval_jaxpr(
+    reduced,
+    [@moonjax.Tensor::from_array([2.0, 3.0], shape=[2])],
+  )
+  assert_eq(out[0].to_doubles(), [10.0, 21.0])
+}</pre>
+<pre class="out" data-label="Output">equations before reduction = 5   after dce + cse = 3
+
+jaxpr(v0:[2]) {
+  v2 = Binary(Mul)(v0, v0)
+  v4 = Binary(Add)(v0, v2)
+  v5 = Binary(Add)(v4, v2)
+  return v5
+}
+
+eval_jaxpr at [2, 3] = [10, 21]</pre>
+        <p><code>optimize_egraph</code> runs equality saturation to rewrite numerically unstable forms such as <code>log(sum(exp(x)))</code> into <code>logsumexp</code>; <code>to_json</code> exports the graph for tools. In the lab you can watch this graph and these equations update live for any function and transform you pick.</p>
+      </section>
+
+      <section class="chapter" id="jit">
+        <p class="kicker">08 / jit · pmap</p>
+        <h2>JIT lowering and parallel maps</h2>
+        <p><code>jit</code> caches a Jaxpr per input shape signature and lowers it into a <code>moonggml.Graph</code>, reusing its fusion and scheduling; <code>donate_argnums</code> marks arguments that can be reused in place. A second call of the same shape hits the cache, keeping <code>compile_count</code> at one. <code>pmap</code> maps a function across the shards of a <code>DeviceMesh</code>.</p>
+<pre data-lang="mbt">test "guide jit and pmap" {
+  let compiled = @moonjax.jit(
+    args => {
+      let z = args[0]
+      [z * z + @moonjax.Tensor::scalar(2.0) * z]
+    },
+    donate_argnums=[0],
+  )
+  let a = @moonjax.Tensor::from_array([1.0, 2.0, 3.0], shape=[3])
+  let r1 = compiled.call([a])[0].to_doubles()
+  let r2 = compiled.call([a])[0].to_doubles()
+  assert_true(compiled.used_ggml())
+  assert_eq(compiled.compile_count(), 1)
+  assert_true((r1[0] - 3.0).abs() &lt; 1.0e-5)
+  assert_true((r1[1] - 8.0).abs() &lt; 1.0e-5)
+  assert_true((r2[2] - 15.0).abs() &lt; 1.0e-5)
+  let pm = @moonjax.pmap(
+    z => z + @moonjax.Tensor::scalar(1.0),
+    a,
+  )
+  assert_eq(pm.to_doubles(), [2.0, 3.0, 4.0])
+}</pre>
+<pre class="out" data-label="Output">jit  x² + 2x at [1, 2, 3] = [3, 8, 15]
+used_ggml = true   compile_count = 1 (second call reused the cache)
+pmap x + 1 = [2, 3, 4]</pre>
+      </section>
+
+      <section class="chapter" id="macros">
+        <p class="kicker">09 / ast</p>
+        <h2>Compile-time macros, zero tape</h2>
+        <p><code>@moonjax/ast</code> provides three <code>@moonast</code> generators: <code>#jax.pytree</code> derives a <code>Pytree</code> implementation for a struct, <code>#jax.fn</code> lowers native <code>if</code>/<code>for</code> into traceable functions, and <code>#jax.grad</code> emits analytical forward and reverse code with no tape. The generators are plain values and can be invoked directly, as below.</p>
+<pre data-lang="mbt">test "guide ast generators" {
+  let src =
+    #|#jax.grad
+    #|pub fn poly(x : Double) -> Double {
+    #|  x * x + 3.0 * x
+    #|}
+  let decls = @gen.read("sample.mbt", src)
+  let code = @gen.Generator::generate(
+    @ast.GradGenerator::new(),
+    decls,
+  ).to_string()
+  assert_true(code.contains("poly_grad"))
+  assert_true(!code.contains("1.0e-6"))
+  let tree_src =
+    #|#jax.fn
+    #|pub fn square_t(x : @spec.Tensor) -> @spec.Tensor {
+    #|  x * x
+    #|}
+  let tree_decls = @gen.read("sample.mbt", tree_src)
+  let tree_code = @gen.Generator::generate(
+    @ast.FnGenerator::new(),
+    tree_decls,
+  ).to_string()
+  assert_true(tree_code.contains("square_t_jaxpr"))
+}</pre>
+<pre class="out" data-label="Output">grad generator contains "poly_grad": true
+grad generator contains finite-difference fallback (1.0e-6): false
+fn generator contains "square_t_jaxpr": true</pre>
+      </section>
+
+      <section class="chapter" id="arrays">
+        <p class="kicker">10 / spec extended</p>
+        <h2>Arrays, convolution and linear algebra</h2>
+        <p>Beyond elementwise primitives, the library ships indexing, padding, convolution, fast transforms, complex arithmetic and dense linear algebra. All of them carry JVP and VJP rules, so they differentiate and batch like any other primitive.</p>
+<pre data-lang="mbt">test "guide arrays and convolution" {
+  let x = @moonjax.Tensor::from_array([1.0, 2.0, 3.0, 4.0, 5.0], shape=[5])
+  assert_true((x[2].item() - 3.0).abs() &lt; 1.0e-12)
+  assert_eq(x[1:4].to_doubles(), [2.0, 3.0, 4.0])
+  let picked = @moonjax.gather(x, [3, 1, 1])
+  assert_eq(picked.to_doubles(), [4.0, 2.0, 2.0])
+  let padded = @moonjax.pad(x, before=1, after=1, axis=0, value=0.0)
+  assert_eq(padded.shape(), [7])
+  assert_eq(padded.to_doubles()[0], 0.0)
+  let kernel = @moonjax.Tensor::from_array(
+    [1.0, 0.0, -1.0],
+    shape=[1, 1, 3],
+  )
+  let signal = @moonjax.Tensor::from_array(
+    [1.0, 2.0, 3.0, 4.0],
+    shape=[1, 1, 4],
+  )
+  let conv = @moonjax.conv1d_general(
+    signal,
+    kernel,
+    stride=1,
+    padding=1,
+    dilation=1,
+    groups=1,
+  )
+  assert_eq(conv.shape(), [1, 1, 4])
+  assert_eq(conv.to_doubles(), [-2.0, -2.0, -2.0, 3.0])
+  let spd = @moonjax.Tensor::from_array([4.0, 1.0, 1.0, 3.0], shape=[2, 2])
+  let rhs = @moonjax.Tensor::from_array([1.0, 2.0], shape=[2])
+  let sol = @moonjax.solve(spd, rhs)
+  assert_true((sol.to_doubles()[0] - 0.09090909090909091).abs() &lt; 1.0e-12)
+  assert_true((sol.to_doubles()[1] - 0.6363636363636364).abs() &lt; 1.0e-12)
+}</pre>
+<pre class="out" data-label="Output">x[1:4] = [2, 3, 4]   gather(x, [3, 1, 1]) = [4, 2, 2]
+pad(x, before=1, after=1) = [0, 1, 2, 3, 4, 5, 0]
+conv1d_general shape = [1, 1, 4]   values = [-2, -2, -2, 3]
+solve([[4, 1], [1, 3]], [1, 2]) = [0.09090909090909091, 0.6363636363636364]</pre>
+        <p>Related operations include <code>scatter_add</code>, <code>take_along</code>, <code>roll</code>, <code>tile</code>, <code>sort_1d</code>, <code>topk</code>, <code>unfold</code>, <code>conv2d_general</code>, <code>conv_transpose2d</code>, <code>reduce_window_1d</code>, <code>einsum</code>, <code>cholesky</code>, <code>solve_triangular</code>, <code>qr</code>, <code>svd</code>, <code>eigh</code>, <code>rfft</code>/<code>irfft</code> and complex helpers such as <code>cabs</code>, <code>real</code>, <code>imag</code> and <code>conj</code>.</p>
+      </section>
+
+      <section class="chapter" id="trees">
+        <p class="kicker">11 / tree</p>
+        <h2>State trees: GraphDef and GraphState</h2>
+        <p>The <code>tree</code> package separates model structure from parameter values. <code>VarRef</code> handles can be tied or shared; <code>split</code> deduplicates them into a <code>GraphDef</code> plus a flat <code>GraphState</code>, and <code>merge</code> rebuilds the reference list. <code>value_and_grad_state</code> differentiates only leaves matched by a <code>TreeFilter</code> and writes updated non-trainable state back in place.</p>
+<pre data-lang="mbt">test "guide state trees" {
+  let shared = @tree.VarRef::new(
+    @moonjax.Tensor::from_array([2.0, 3.0]),
+    tag="param",
+  )
+  let stat = @tree.VarRef::new(
+    @moonjax.Tensor::from_array([0.0]),
+    tag="stat",
+  )
+  let refs : Array[(String, @tree.VarRef[@moonjax.Tensor])] = [
+    ("embed", shared),
+    ("head", shared.share()),
+    ("bn_mean", stat),
+  ]
+  let (def, state) = @tree.split(refs)
+  assert_eq(state.length(), 2)
+  let merged = @tree.merge(def, state)
+  assert_eq(merged[0].1.id, merged[1].1.id)
+  let (loss, grads) = @moonjax.value_and_grad_state(
+    rs => {
+      rs[2].1.set(@moonjax.Tensor::from_array([42.0]))
+      (rs[0].1.get() * rs[1].1.get()).sum()
+    },
+    refs,
+    wrt=@tree.Tag("param"),
+  )
+  assert_true((loss.item() - 13.0).abs() &lt; 1.0e-9)
+  assert_eq(grads.values[0].to_doubles(), [4.0, 6.0])
+  assert_eq(refs[2].1.get().item(), 42.0)
+}</pre>
+<pre class="out" data-label="Output">state leaves = 2   shared id preserved across merge = true
+value_and_grad_state: loss = 13   grad = [4, 6]   non-trainable stat updated in place = 42</pre>
+        <p><code>TreeFilter</code> supports boolean algebra (<code>Tag</code>, <code>PathPrefix</code>, <code>Any</code>, <code>Both</code>, <code>Not</code>), and <code>partition</code>, <code>combine</code>, <code>filter_state</code>, <code>flatten_path</code> and <code>map_path</code> operate on keyed parameter collections. <code>grad_state</code> is the gradient-only form, and JIT compilation of state functions is available through <code>jit_state</code>.</p>
+      </section>
+
+      <section class="chapter" id="precision">
+        <p class="kicker">12 / trace · ir</p>
+        <h2>Jets, mixed precision and egraph stabilisation</h2>
+        <p><code>jet</code> evaluates a function together with a list of Taylor coefficients in one pass, returning primal value and derivatives up to the requested order. <code>with_autocast</code> sets compute and accumulation dtypes lexically for mixed-precision work. On the IR side, <code>optimize_egraph</code> rewrites numerically unstable expressions before evaluation or JIT lowering.</p>
+<pre data-lang="mbt">test "guide jets autocast and egraph" {
+  let x0 = @moonjax.Tensor::from_array([0.7])
+  let one = @moonjax.Tensor::from_array([1.0])
+  let zero = @moonjax.Tensor::from_array([0.0])
+  let (value, ds) = @moonjax.jet(t => t.sin(), x0, [one, zero, zero])
+  assert_true((value.item() - 0.644217687237691).abs() &lt; 1.0e-9)
+  assert_true((ds[0].item() - 0.7648421872844885).abs() &lt; 1.0e-9)
+  assert_true((ds[2].item() + 0.7648421872844885).abs() &lt; 1.0e-9)
+  let (mm, red) = @moonjax.with_autocast(
+    compute_dtype=@spec.Bf16,
+    accum_dtype=@spec.F32,
+    () => (
+      @moonjax.autocast_dtype(is_reduction=false),
+      @moonjax.autocast_dtype(is_reduction=true),
+    ),
+  )
+  assert_eq(mm, @spec.Bf16)
+  assert_eq(red, @spec.F32)
+  assert_true(@moonjax.current_autocast() is None)
+  let raw = @moonjax.make_jaxpr(
+    ins => [ins[0].exp().sum().log()],
+    [@moonjax.ShapedArray::new([2])],
+  )
+  let opt = raw.optimize_egraph()
+  assert_eq(opt.eqns.length(), 1)
+  let out = @moonjax.eval_jaxpr(
+    opt,
+    [@moonjax.Tensor::from_array([1000.0, 1001.0])],
+  )[0].item()
+  assert_true(!out.is_nan() && !out.is_inf())
+  assert_true((out - 1001.3132616875182).abs() &lt; 1.0e-6)
+}</pre>
+<pre class="out" data-label="Output">jet(sin, 0.7) = 0.644217687237691   derivatives = [0.7648421872844885, -0.644217687237691, -0.7648421872844885]
+autocast matmul dtype = Bf16   reduction dtype = F32   after scope = None
+optimize_egraph: 3 equations -> 1   logsumexp([1000, 1001]) = 1001.3132616875182</pre>
+        <p>Other trace primitives built on the same stack include <code>hvp</code>, <code>linearize</code>, <code>vmap_axes</code>, <code>vmap2</code>, <code>associative_scan</code>, <code>while_loop</code>, <code>fori_loop</code>, <code>checkpoint</code>/<code>checkpoint_vjp</code>, <code>fixed_point</code>, <code>custom_root</code>, <code>custom_vjp</code>, <code>custom_jvp</code>, <code>checkify</code>, <code>no_grad</code>, and <code>switch</code>.</p>
+        <div class="note"><b>Next:</b> try every function and transform in the <a class="inline" href="lab.html">lab</a>, or browse the complete <a class="inline" href="api.html">API reference</a>.</div>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer"><div class="wrap footer-row">
+  <div class="footer-meta">
+    <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
+    <div>Every snippet in this guide is compiled in CI.</div>
+  </div>
+  <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
+</body>
+</html>

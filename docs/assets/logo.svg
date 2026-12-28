@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="mj-title">
+  <title id="mj-title">moonjax</title>
+  <style>
+    .mj-ink { stroke: #141413; }
+    @media (prefers-color-scheme: dark) { .mj-ink { stroke: #efeee9; } }
+  </style>
+  <path class="mj-ink" d="M8 46C8 22 25 10 36 18C47 26 32 34 25 42C18 50 24 58 36 55C50 52 55 34 56 20" stroke-width="4.4" stroke-linecap="round"/>
+  <circle cx="57" cy="17" r="4" fill="#d42a1e"/>
+</svg>

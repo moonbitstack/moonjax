@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%20fill='none'%3E%3Cpath%20d='M8%2046C8%2022%2025%2010%2036%2018C47%2026%2032%2034%2025%2042C18%2050%2024%2058%2036%2055C50%2052%2055%2034%2056%2020'%20stroke='%23141413'%20stroke-width='4.4'%20stroke-linecap='round'/%3E%3Ccircle%20cx='57'%20cy='17'%20r='4'%20fill='%23d42a1e'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moonjax — differentiable programming for MoonBit</title>
+<meta name="description" content="moonjax is a pure differentiable-programming engine for MoonBit: three-state tensors over ten dtypes, pytree and state-tree APIs, a 12-primitive typed SSA IR, and composable grad, jvp, vjp, hessian, vmap, jet, jit and pmap transforms.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="assets/site.js"></script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="moonjax home">
+      <img src="assets/logo.svg" alt="" width="24" height="24">moonjax
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="./" aria-current="page">Home</a>
+      <a href="guide.html">Guide</a>
+      <a href="api.html">API</a>
+      <a href="lab.html">Lab</a>
+      <button type="button" class="theme-toggle" data-theme-toggle>Dark</button>
+      <a class="gh" href="https://github.com/moonbitstack/moonjax" aria-label="GitHub repository">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main">
+  <section class="hero"><div class="wrap">
+    <div class="rise">
+      <p class="eyebrow">Differentiable programming for MoonBit</p>
+      <h1>Take derivatives<br>of <b>any program.</b></h1>
+      <p class="lede">Three-state tensors over ten dtypes, <strong>pytree</strong> and state-tree traversal, array, convolution, FFT and linalg ops, and one typed SSA IR behind <strong>grad</strong>, <strong>jvp</strong>, <strong>vjp</strong>, <strong>hessian</strong>, <strong>vmap</strong> and <strong>jet</strong>. Compose them in any order; lower to moonggml when you need speed.</p>
+      <div class="links">
+        <a class="tlink" href="guide.html">Read the guide →</a>
+        <a class="tlink" href="lab.html">Open the lab →</a>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="home-section" id="field"><div class="wrap">
+    <div class="sec-head rise rise-2">
+      <p class="eyebrow">Compiled live</p>
+      <h2>Find the gradient direction.</h2>
+      <p>Move the pointer to inspect f and the steepest-ascent direction at any point. Contours, gradients and readouts all come from the MoonBit engine compiled for this page — no hand-written stand-in logic.</p>
+    </div>
+    <div class="field-toolbar">
+      <div class="chip-row" id="fn-chips" role="group" aria-label="Function">
+        <button class="chip" type="button" data-fn="double_well" aria-pressed="true">Double well</button>
+        <button class="chip" type="button" data-fn="tanh_mix" aria-pressed="false">Tanh mix</button>
+        <button class="chip" type="button" data-fn="saddle" aria-pressed="false">Saddle</button>
+        <button class="chip" type="button" data-fn="waves" aria-pressed="false">Waves</button>
+      </div>
+      <span class="formula" id="field-formula">f(x) = (‖x‖² − 1.2)² + 0.15‖x‖² + 0.35(x₁ + x₂)</span>
+    </div>
+    <div class="field-shell">
+      <div class="field-canvas-wrap" id="field-wrap">
+        <canvas id="field-canvas" role="img" aria-label="Contour plot of the selected function with a gradient direction probe"></canvas>
+        <span class="field-hint">Move pointer · red arrow = steepest ascent</span>
+      </div>
+      <div class="field-readout">
+        <div><span>x</span><b id="r-x">—</b></div>
+        <div><span>y</span><b id="r-y">—</b></div>
+        <div><span>f(x)</span><b id="r-f" class="hot">—</b></div>
+        <div><span>∇f(x)</span><b id="r-g">—</b></div>
+        <div><span>Direction · |∇f|</span><b id="r-dir">—</b></div>
+      </div>
+      <div class="lab-error is-hidden" id="field-fallback"></div>
+    </div>
+  </div></section>
+
+  <section class="facts"><div class="wrap">
+    <p class="lead">A small core with <em>no hidden magic</em> — twelve primitives, a shared trace stack, and four fully tested targets.</p>
+    <div class="fact-grid">
+      <article><span class="num-label">Representation</span><strong>12</strong><p>Typed SSA primitives over ten dtypes, transposable and batchable by construction.</p></article>
+      <article><span class="num-label">Composition</span><strong>∞</strong><p>Nest grad, jvp, vjp, hessian, vmap, jet, scan and fixed_point without rewriting the function.</p></article>
+      <article><span class="num-label">Backends</span><strong>4</strong><p>wasm, wasm-gc, js and native — with moonggml JIT lowering, sharding and pmap.</p></article>
+    </div>
+  </div></section>
+
+  <section class="quote-band"><div class="wrap">
+    <p>Twelve primitives. Eight packages. <em>One trace stack.</em></p>
+  </div></section>
+</main>
+
+<footer class="site-footer"><div class="wrap footer-row">
+  <div class="footer-meta">
+    <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
+    <div>One direction of change, one complete computation.</div>
+  </div>
+  <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
+
+<script type="module">
+const engineUrl = new URL("./engine/moonjax.js", import.meta.url);
+const wrap = document.getElementById("field-wrap");
+const canvas = document.getElementById("field-canvas");
+const ctx = canvas.getContext("2d");
+const chips = document.getElementById("fn-chips");
+const fallback = document.getElementById("field-fallback");
+const formulaEl = document.getElementById("field-formula");
+let engine = null, fnId = "double_well";
+let field = null, offscreen = document.createElement("canvas");
+let probe = { x: 0.55, y: 0.48, data: null };
+let pending = false;
+
+const formulas = {
+  double_well: "f(x) = (‖x‖² − 1.2)² + 0.15‖x‖² + 0.35(x₁ + x₂)",
+  tanh_mix: "f(x) = tanh(‖x‖²) · (x₁ + x₂)",
+  saddle: "f(x) = ‖x‖² − 0.9 (x₁ + x₂)²",
+  waves: "f(x) = Σ e^{0.2xᵢ} sin(1.6xᵢ) + 0.1‖x‖²"
+};
+
+function css(name, dim) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function hexA(hex, a) {
+  const h = hex.replace("#", "");
+  const n = h.length === 3 ? h.split("").map(c => c + c).join("") : h;
+  const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+function sizeCanvas() {
+  const rect = wrap.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  canvas.style.width = rect.width + "px";
+  canvas.style.height = rect.height + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return rect;
+}
+
+function drawFieldLayer() {
+  if (!field) return;
+  const rect = wrap.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  offscreen.width = Math.round(w * dpr);
+  offscreen.height = Math.round(h * dpr);
+  const c = offscreen.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const { nx, ny, f } = field;
+  const ink = css("--ink") || "#141413";
+  const red = css("--red") || "#d42a1e";
+  const vals = f.map(v => v[0]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const levels = [];
+  for (let i = 1; i <= 11; i++) levels.push(lo + (hi - lo) * i / 12);
+  const px = i => i / (nx - 1) * w;
+  const py = j => j / (ny - 1) * h;
+  const at = (i, j) => f[j * nx + i][0];
+  levels.forEach((lv, li) => {
+    c.beginPath();
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = at(i, j), b = at(i + 1, j), cc = at(i + 1, j + 1), d = at(i, j + 1);
+      const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (cc > lv ? 2 : 0) | (d > lv ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const top = [px(i) + (lv - a) / (b - a) * (px(i + 1) - px(i)), py(j)];
+      const right = [px(i + 1), py(j) + (lv - b) / (cc - b) * (py(j + 1) - py(j))];
+      const bottom = [px(i) + (lv - d) / (cc - d) * (px(i + 1) - px(i)), py(j + 1)];
+      const left = [px(i), py(j) + (lv - a) / (d - a) * (py(j + 1) - py(j))];
+      const seg = (p, q) => { c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); };
+      switch (idx) {
+        case 1: case 14: seg(left, bottom); break;
+        case 2: case 13: seg(bottom, right); break;
+        case 3: case 12: seg(left, right); break;
+        case 4: case 11: seg(top, right); break;
+        case 5: seg(left, top); seg(bottom, right); break;
+        case 6: case 9: seg(top, bottom); break;
+        case 7: case 8: seg(left, top); break;
+        case 10: seg(left, bottom); seg(top, right); break;
+      }
+    }
+    c.strokeStyle = li === 5 ? hexA(red, 0.34) : hexA(ink, li % 2 ? 0.13 : 0.09);
+    c.lineWidth = li === 5 ? 0.9 : 0.7;
+    c.stroke();
+  });
+  return { w, h };
+}
+
+function drawOverlay() {
+  const rect = wrap.getBoundingClientRect();
+  const w = rect.width, h = rect.height;
+  if (!field) return;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(offscreen, 0, 0, w, h);
+  const ink = css("--ink") || "#141413", red = css("--red") || "#d42a1e", bg = css("--bg") || "#fcfcfb";
+  const qx = probe.x * w, qy = probe.y * h;
+  if (probe.data) {
+    const { gx, gy } = probe.data;
+    const m = Math.hypot(gx, gy) || 1;
+    const len = Math.min(120, 44 + Math.log1p(m) * 18);
+    const ex = qx + gx / m * len, ey = qy - gy / m * len;
+    ctx.strokeStyle = hexA(ink, 0.28);
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(qx, 0); ctx.lineTo(qx, h); ctx.moveTo(0, qy); ctx.lineTo(w, qy); ctx.stroke();
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(qx, qy, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = hexA(ink, 0.5); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(qx, qy, 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = red;
+    ctx.beginPath(); ctx.arc(qx, qy, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = red; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(ex, ey); ctx.stroke();
+    const ang = Math.atan2(ey - qy, ex - qx);
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - 8 * Math.cos(ang - 0.42), ey - 8 * Math.sin(ang - 0.42));
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - 8 * Math.cos(ang + 0.42), ey - 8 * Math.sin(ang + 0.42));
+    ctx.stroke();
+  }
+}
+
+function renderReadout() {
+  const d = probe.data;
+  if (!d) return;
+  const wx = -2.2 + probe.x * 4.4, wy = 1.9 - probe.y * 3.8;
+  document.getElementById("r-x").textContent = wx.toFixed(3);
+  document.getElementById("r-y").textContent = wy.toFixed(3);
+  document.getElementById("r-f").textContent = (+d.f).toPrecision(5);
+  document.getElementById("r-g").textContent = `(${(+d.gx).toFixed(3)}, ${(+d.gy).toFixed(3)})`;
+  const deg = Math.atan2(d.gy, d.gx) * 180 / Math.PI;
+  document.getElementById("r-dir").textContent = `${deg.toFixed(1)}° · ${Math.hypot(d.gx, d.gy).toFixed(3)}`;
+}
+
+function updateProbe() {
+  if (!engine) return;
+  const wx = -2.2 + probe.x * 4.4, wy = 1.9 - probe.y * 3.8;
+  try {
+    probe.data = JSON.parse(engine.moonjax_point(fnId, wx, wy));
+    renderReadout();
+    drawOverlay();
+  } catch (err) { /* leave the previous readout in place */ }
+}
+
+function loadField() {
+  if (!engine) return;
+  try {
+    field = JSON.parse(engine.moonjax_field(fnId, 49, 31));
+    formulaEl.textContent = formulas[fnId];
+    sizeCanvas();
+    drawFieldLayer();
+    updateProbe();
+  } catch (err) { showFallback(); }
+}
+
+function showFallback() {
+  fallback.classList.remove("is-hidden");
+  fallback.textContent = "The compiled engine could not be loaded here. Serve the docs folder over HTTP (or open the deployed page) to run the live MoonBit build.";
+}
+
+chips.addEventListener("click", ev => {
+  const button = ev.target.closest("button[data-fn]");
+  if (!button) return;
+  fnId = button.getAttribute("data-fn");
+  chips.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === button ? "true" : "false"));
+  loadField();
+});
+
+wrap.addEventListener("pointermove", ev => {
+  const rect = wrap.getBoundingClientRect();
+  probe.x = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+  probe.y = Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height));
+  if (!pending) {
+    pending = true;
+    requestAnimationFrame(() => { pending = false; updateProbe(); });
+  }
+}, { passive: true });
+
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (field) { sizeCanvas(); drawFieldLayer(); drawOverlay(); } }, 120);
+});
+
+new MutationObserver(() => { if (field) { drawFieldLayer(); drawOverlay(); } })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+import(engineUrl.href).then(mod => {
+  engine = mod;
+  loadField();
+}).catch(showFallback);
+</script>
+</body>
+</html>

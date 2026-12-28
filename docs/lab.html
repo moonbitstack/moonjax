@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%20fill='none'%3E%3Cpath%20d='M8%2046C8%2022%2025%2010%2036%2018C47%2026%2032%2034%2025%2042C18%2050%2024%2058%2036%2055C50%2052%2055%2034%2056%2020'%20stroke='%23141413'%20stroke-width='4.4'%20stroke-linecap='round'/%3E%3Ccircle%20cx='57'%20cy='17'%20r='4'%20fill='%23d42a1e'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · moonjax</title>
+<meta name="description" content="Pick a function and a transform; trace the 12-primitive differentiable IR and read high-order derivatives produced by moonjax compiled to JavaScript.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="assets/site.js"></script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="moonjax home">
+      <img src="assets/logo.svg" alt="" width="24" height="24">moonjax
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="./">Home</a>
+      <a href="guide.html">Guide</a>
+      <a href="api.html">API</a>
+      <a href="lab.html" aria-current="page">Lab</a>
+      <button type="button" class="theme-toggle" data-theme-toggle>Dark</button>
+      <a class="gh" href="https://github.com/moonbitstack/moonjax" aria-label="GitHub repository">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-main lab-main"><div class="wrap">
+  <div class="lab-head rise">
+    <div>
+      <p class="eyebrow">Runs in this browser</p>
+      <h1>Transform lab</h1>
+      <p>Choose a numeric function and a transform. Every number, SSA equation and the expression graph itself are produced live by moonjax compiled to JavaScript for this page.</p>
+    </div>
+  </div>
+
+  <section class="lab-controls rise rise-2" aria-label="Inputs">
+    <div class="ctrl-group">
+      <span class="lbl">Numeric function</span>
+      <div class="opts" id="fn-opts" role="group" aria-label="Function">
+        <button class="chip" type="button" data-fn="double_well" aria-pressed="true">Double well</button>
+        <button class="chip" type="button" data-fn="tanh_mix" aria-pressed="false">Tanh mix</button>
+        <button class="chip" type="button" data-fn="saddle" aria-pressed="false">Saddle</button>
+        <button class="chip" type="button" data-fn="waves" aria-pressed="false">Waves</button>
+      </div>
+      <p class="lab-formula" id="lab-formula"></p>
+    </div>
+    <div class="ctrl-group">
+      <span class="lbl">Transform</span>
+      <div class="opts" id="tr-opts" role="group" aria-label="Transform">
+        <button class="chip" type="button" data-tr="grad" aria-pressed="true">grad</button>
+        <button class="chip" type="button" data-tr="jvp" aria-pressed="false">jvp</button>
+        <button class="chip" type="button" data-tr="vjp" aria-pressed="false">vjp</button>
+        <button class="chip" type="button" data-tr="hessian" aria-pressed="false">hessian</button>
+        <button class="chip" type="button" data-tr="vmap" aria-pressed="false">vmap</button>
+      </div>
+      <div class="lab-params">
+        <label class="param"><span>x₁</span><input id="x1" type="number" step="0.05" value="1.2" inputmode="decimal"></label>
+        <label class="param"><span>x₂</span><input id="x2" type="number" step="0.05" value="1.5" inputmode="decimal"></label>
+        <span class="lab-status" id="lab-status">engine · loading</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-output rise rise-3" aria-live="polite">
+    <div>
+      <p class="readout-title">Output</p>
+      <div class="scalar-line"><span>Input point</span><b id="out-x">—</b></div>
+      <div class="scalar-line"><span id="out-f-label">f(x)</span><b id="out-f">—</b></div>
+      <div class="col-grid" id="out-cols"></div>
+    </div>
+    <div class="lab-graph">
+      <p class="readout-title">Expression graph — traced live</p>
+      <div class="graph-box">
+        <div class="scroll-x" id="graph-host"></div>
+        <div class="graph-summary">
+          <span id="graph-count">—</span>
+          <span>nodes are SSA values · edges are data flow</span>
+        </div>
+      </div>
+      <div class="jaxpr-wrap">
+        <p class="lbl">Jaxpr — typed SSA</p>
+        <pre class="jaxpr" id="out-jaxpr">—</pre>
+      </div>
+    </div>
+  </section>
+  <div class="lab-error is-hidden" id="lab-fallback"></div>
+</div></main>
+
+<footer class="site-footer"><div class="wrap footer-row">
+  <div class="footer-meta">
+    <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
+    <div>Transforms come from the real compiled library, not a page-script reimplementation.</div>
+  </div>
+  <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
+
+<script type="module">
+const engineUrl = new URL("./engine/moonjax.js", import.meta.url);
+const defaults = {
+  double_well: [1.2, 1.5],
+  tanh_mix: [1.2, -0.7],
+  saddle: [0.9, -1.1],
+  waves: [0.6, -0.8]
+};
+const formulas = {
+  double_well: "f(x) = (‖x‖² − 1.2)² + 0.15‖x‖² + 0.35(x₁ + x₂)",
+  tanh_mix: "f(x) = tanh(‖x‖²) · (x₁ + x₂)",
+  saddle: "f(x) = ‖x‖² − 0.9 (x₁ + x₂)²",
+  waves: "f(x) = Σ e^{0.2xᵢ} sin(1.6xᵢ) + 0.1‖x‖²"
+};
+const noun = {
+  grad: "grad: reverse-mode cotangent",
+  jvp: "jvp: forward tangent",
+  vjp: "vjp: pullback closure",
+  hessian: "hessian: jacfwd ∘ jacrev",
+  vmap: "vmap: batch axis over grad"
+};
+const $ = id => document.getElementById(id);
+const fnOpts = $("fn-opts"), trOpts = $("tr-opts");
+const x1 = $("x1"), x2 = $("x2");
+let engine = null, fnId = "double_well", trId = "grad";
+
+function fmt(v) {
+  if (v === null || v === undefined || Number.isNaN(v)) return "—";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  if (n === 0) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 1e5 || abs < 1e-3) return n.toExponential(6);
+  return String(Number(n.toPrecision(8)));
+}
+
+function drawGraph(graph, transform) {
+  const host = $("graph-host");
+  const nodes = graph.nodes || [];
+  if (!nodes.length) { host.innerHTML = '<p class="lab-error">no equations</p>'; return; }
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const level = new Map();
+  nodes.forEach(n => { if (n.kind === "in") level.set(n.id, 0); });
+  const preds = new Map();
+  (graph.edges || []).forEach(([a, b]) => {
+    if (!preds.has(b)) preds.set(b, []);
+    preds.get(b).push(a);
+  });
+  for (let pass = 0; pass < 3; pass++) {
+    nodes.forEach(n => {
+      if (n.kind === "in") return;
+      let lv = 1;
+      (preds.get(n.id) || []).forEach(a => { lv = Math.max(lv, (level.get(a) || 0) + 1); });
+      level.set(n.id, lv);
+    });
+  }
+  const cols = [];
+  nodes.forEach(n => {
+    const lv = level.get(n.id) || 0;
+    (cols[lv] = cols[lv] || []).push(n);
+  });
+  const maxCol = cols.length - 1;
+  const width = Math.max(540, 58 + maxCol * 158 + 130);
+  const rowH = 48, padTop = 16;
+  let rows = 0;
+  cols.forEach(col => { rows = Math.max(rows, (col || []).length); });
+  const height = Math.max(140, padTop * 2 + rows * rowH);
+  const cellW = 126, cellH = 34;
+  const pos = new Map();
+  cols.forEach((col, ci) => {
+    (col || []).forEach((n, ri) => {
+      const total = (rows - (col.length)) * rowH / 2;
+      pos.set(n.id, { x: 20 + ci * 158, y: padTop + total + ri * rowH });
+    });
+  });
+  const outs = new Set(graph.outputs || []);
+  let edgesSvg = "";
+  (graph.edges || []).forEach(([a, b]) => {
+    const p = pos.get(a), q = pos.get(b);
+    if (!p || !q) return;
+    const x0 = p.x + cellW, y0 = p.y + cellH / 2;
+    const x1 = q.x, y1 = q.y + cellH / 2;
+    const mid = (x0 + x1) / 2;
+    edgesSvg += `<path class="gedge" d="M${x0} ${y0} C${mid} ${y0} ${mid} ${y1} ${x1} ${y1}"/>`;
+  });
+  let nodesSvg = "";
+  nodes.forEach(n => {
+    const p = pos.get(n.id);
+    if (!p) return;
+    const label = `${n.id} ${n.op}`;
+    const sub = `${n.detail || ""} ${n.shape || ""}`.trim();
+    const cls = n.kind === "in" ? "in" : outs.has(n.id) ? "out" : "";
+    nodesSvg += `<g class="gnode ${cls}">
+      <rect x="${p.x}" y="${p.y}" width="${cellW}" height="${cellH}" rx="0"/>
+      <text x="${p.x + 8}" y="${p.y + 14}">${escapeXml(label)}</text>
+      <text class="sub" x="${p.x + 8}" y="${p.y + 26}">${escapeXml(sub.length > 21 ? sub.slice(0, 20) + "…" : sub)}</text>
+    </g>`;
+  });
+  host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Jaxpr SSA graph for ${transform}" style="min-width:${Math.min(width, 520)}px">
+    ${edgesSvg}${nodesSvg}
+  </svg>`;
+  const eqns = nodes.filter(n => n.kind !== "in").length;
+  $("graph-count").textContent = `${eqns} equations · ${nodes.length} values · ${(graph.edges || []).length} edges`;
+}
+
+function escapeXml(s) {
+  return String(s).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function render(r) {
+  $("out-x").textContent = `(${fmt(r.x[0])}, ${fmt(r.x[1])})`;
+  $("out-f").textContent = fmt(r.value);
+  $("lab-formula").textContent = r.formula;
+  const cols = $("out-cols");
+  cols.innerHTML = "";
+  r.columns.forEach(col => {
+    const div = document.createElement("div");
+    div.className = "col";
+    const s = document.createElement("span");
+    s.textContent = col.label;
+    div.appendChild(s);
+    col.values.forEach(v => {
+      const b = document.createElement("b");
+      b.textContent = fmt(v);
+      div.appendChild(b);
+    });
+    cols.appendChild(div);
+  });
+  $("out-jaxpr").textContent = r.jaxpr || "—";
+  drawGraph(r.graph || {}, r.transform);
+}
+
+function update() {
+  if (!engine) return;
+  const a = parseFloat(x1.value), b = parseFloat(x2.value);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+  try {
+    const r = JSON.parse(engine.moonjax_run_at(fnId, trId, a, b));
+    render(r);
+    $("lab-status").textContent = `engine · ${r.graph.nodes.length - 1} eqns · ${trId}`;
+  } catch (err) {
+    $("lab-status").textContent = "engine error";
+  }
+}
+
+fnOpts.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-fn]");
+  if (!b) return;
+  fnId = b.getAttribute("data-fn");
+  fnOpts.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const d = defaults[fnId];
+  x1.value = d[0]; x2.value = d[1];
+  update();
+});
+trOpts.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-tr]");
+  if (!b) return;
+  trId = b.getAttribute("data-tr");
+  trOpts.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const label = document.getElementById("out-f-label");
+  label.textContent = noun[trId] ? noun[trId].split(":")[0] + " · f(x)" : "f(x)";
+  update();
+});
+[x1, x2].forEach(input => input.addEventListener("change", update));
+let timer = 0;
+[x1, x2].forEach(input => input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 160); }));
+
+new MutationObserver(() => { if (engine) update(); })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+import(engineUrl.href).then(mod => {
+  engine = mod;
+  fnOpts.querySelector("button[data-fn]").click();
+  $("lab-formula").textContent = formulas[fnId];
+  update();
+}).catch(err => {
+  const box = $("lab-fallback");
+  box.classList.remove("is-hidden");
+  box.textContent = "The compiled engine could not be loaded here. Serve the docs folder over HTTP (or open the deployed page) to run the live MoonBit build.";
+  $("lab-status").textContent = "engine · unavailable";
+});
+</script>
+</body>
+</html>
