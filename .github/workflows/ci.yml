@@ -80,6 +80,15 @@ jobs:
       - name: the code in the docs compiles
         if: ${{ runner.os == 'Linux' }}
         run: python3 scripts/check_snippets.py
+      - name: the browser demo builds and the site checks pass
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          moon build --target js --release src/examples/browser
+          mkdir -p docs/engine
+          cp _build/js/release/build/examples/browser/browser.js docs/engine/moonjax.js
+          python3 scripts/gen_api.py
+          git diff --exit-code -- docs/api.html
+          python3 scripts/check_site.py
   conformance:
     runs-on: ubuntu-26.04
     steps:
