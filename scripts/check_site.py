@@ -63,7 +63,10 @@ def check_pages():
         if re.search("[\U0001F300-\U0001FAFF\U00002600-\U000027BF]", text):
             fail(f"{name}: emoji in the page text")
         for href in re.findall(r'href="(?!https?:|mailto:|#|data:)([^"]+)"', text):
-            target = (DOCS / href).resolve()
+            path_part = href.split("#", 1)[0].split("?", 1)[0]
+            if not path_part:
+                continue
+            target = (DOCS / path_part).resolve()
             if not target.exists():
                 fail(f"{name}: broken local link {href}")
 
@@ -71,6 +74,9 @@ def check_pages():
     for piece in ('id="field-canvas"', "moonjax_field", "moonjax_point", "engine/moonjax.js"):
         if piece not in home:
             fail(f"index.html: live gradient field is incomplete (missing {piece})")
+    for piece in ('id="packages"', 'data-copy="moon add moonbitstack/moonjax"', 'class="fact-grid"'):
+        if piece not in home:
+            fail(f"index.html: homepage section is missing {piece}")
     guide = read(DOCS / "guide.html")
     blocks = len(re.findall(r'<pre[^>]*data-lang="mbt"', guide))
     if blocks < 12:
@@ -129,6 +135,9 @@ def check_css():
             fail(f"site.css: single-side border with a radius: {block[:80]}")
     if "font-family: var(--sans)" not in css or "--mono" not in css:
         fail("site.css: missing the site typography variables")
+    for needle in (".page-scroll-thumb", ".pkg-list", ".install-band"):
+        if needle not in css:
+            fail(f"site.css: missing {needle}")
 
 
 def check_js():
@@ -138,7 +147,7 @@ def check_js():
     for forbidden in ("Intl.DateTimeFormat", "scheduled", "sessionStorage", "localStorage", "timeZone"):
         if forbidden in js:
             fail(f"site.js: must stay a two-state theme without {forbidden}")
-    for needle in ("dragstart", "keydown", "preventDefault", "data-theme-toggle"):
+    for needle in ("dragstart", "keydown", "preventDefault", "data-theme-toggle", "page-scroll-thumb"):
         if needle not in js:
             fail(f"site.js: missing behaviour {needle}")
 

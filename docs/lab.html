@@ -6,6 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab · moonjax</title>
 <meta name="description" content="Pick a function and a transform; trace the 12-primitive differentiable IR and read high-order derivatives produced by moonjax compiled to JavaScript.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0c">
+<meta property="og:title" content="Transform lab · moonjax">
+<meta property="og:description" content="Pick a function and a transform; read live derivatives and the typed SSA graph produced by moonjax compiled to JavaScript.">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -34,7 +40,7 @@
     <div>
       <p class="eyebrow">Runs in this browser</p>
       <h1>Transform lab</h1>
-      <p>Choose a numeric function and a transform. Every number, SSA equation and the expression graph itself are produced live by moonjax compiled to JavaScript for this page.</p>
+      <p>Choose a numeric function and a transform. Values come from the selected transform; every SSA equation and the graph below is traced live from the function by moonjax compiled to JavaScript for this page.</p>
     </div>
   </div>
 
@@ -74,16 +80,16 @@
       <div class="col-grid" id="out-cols"></div>
     </div>
     <div class="lab-graph">
-      <p class="readout-title">Expression graph — traced live</p>
+      <p class="readout-title">Expression graph — primal Jaxpr</p>
       <div class="graph-box">
-        <div class="scroll-x" id="graph-host"></div>
+        <div class="graph-scroll" id="graph-host"></div>
         <div class="graph-summary">
           <span id="graph-count">—</span>
-          <span>nodes are SSA values · edges are data flow</span>
+          <span>SSA values · data flow · scroll →</span>
         </div>
       </div>
       <div class="jaxpr-wrap">
-        <p class="lbl">Jaxpr — typed SSA</p>
+        <p class="lbl">Jaxpr — typed SSA signature of f</p>
         <pre class="jaxpr" id="out-jaxpr">—</pre>
       </div>
     </div>
@@ -94,7 +100,7 @@
 <footer class="site-footer"><div class="wrap footer-row">
   <div class="footer-meta">
     <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
-    <div>Transforms come from the real compiled library, not a page-script reimplementation.</div>
+    <div>Every value and graph on this page comes from the compiled moonjax build.</div>
   </div>
   <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
 
@@ -138,7 +144,6 @@ function drawGraph(graph, transform) {
   const host = $("graph-host");
   const nodes = graph.nodes || [];
   if (!nodes.length) { host.innerHTML = '<p class="lab-error">no equations</p>'; return; }
-  const byId = new Map(nodes.map(n => [n.id, n]));
   const level = new Map();
   nodes.forEach(n => { if (n.kind === "in") level.set(n.id, 0); });
   const preds = new Map();
@@ -146,13 +151,15 @@ function drawGraph(graph, transform) {
     if (!preds.has(b)) preds.set(b, []);
     preds.get(b).push(a);
   });
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let changed = false;
     nodes.forEach(n => {
       if (n.kind === "in") return;
       let lv = 1;
       (preds.get(n.id) || []).forEach(a => { lv = Math.max(lv, (level.get(a) || 0) + 1); });
-      level.set(n.id, lv);
+      if (level.get(n.id) !== lv) { level.set(n.id, lv); changed = true; }
     });
+    if (!changed) break;
   }
   const cols = [];
   nodes.forEach(n => {
@@ -160,17 +167,16 @@ function drawGraph(graph, transform) {
     (cols[lv] = cols[lv] || []).push(n);
   });
   const maxCol = cols.length - 1;
-  const width = Math.max(540, 58 + maxCol * 158 + 130);
-  const rowH = 48, padTop = 16;
+  const cellW = 122, cellH = 36, colStep = 164, rowH = 52, padX = 18, padY = 18;
+  const width = Math.max(560, padX * 2 + maxCol * colStep + cellW);
   let rows = 0;
   cols.forEach(col => { rows = Math.max(rows, (col || []).length); });
-  const height = Math.max(140, padTop * 2 + rows * rowH);
-  const cellW = 126, cellH = 34;
+  const height = Math.max(150, padY * 2 + rows * rowH);
   const pos = new Map();
   cols.forEach((col, ci) => {
     (col || []).forEach((n, ri) => {
-      const total = (rows - (col.length)) * rowH / 2;
-      pos.set(n.id, { x: 20 + ci * 158, y: padTop + total + ri * rowH });
+      const total = (rows - col.length) * rowH / 2;
+      pos.set(n.id, { x: padX + ci * colStep, y: padY + total + ri * rowH });
     });
   });
   const outs = new Set(graph.outputs || []);
@@ -192,11 +198,11 @@ function drawGraph(graph, transform) {
     const cls = n.kind === "in" ? "in" : outs.has(n.id) ? "out" : "";
     nodesSvg += `<g class="gnode ${cls}">
       <rect x="${p.x}" y="${p.y}" width="${cellW}" height="${cellH}" rx="0"/>
-      <text x="${p.x + 8}" y="${p.y + 14}">${escapeXml(label)}</text>
-      <text class="sub" x="${p.x + 8}" y="${p.y + 26}">${escapeXml(sub.length > 21 ? sub.slice(0, 20) + "…" : sub)}</text>
+      <text x="${p.x + 10}" y="${p.y + 15}">${escapeXml(label)}</text>
+      <text class="sub" x="${p.x + 10}" y="${p.y + 28}">${escapeXml(sub.length > 23 ? sub.slice(0, 22) + "…" : sub)}</text>
     </g>`;
   });
-  host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Jaxpr SSA graph for ${transform}" style="min-width:${Math.min(width, 520)}px">
+  host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="width:${width}px;height:${height}px" role="img" aria-label="Jaxpr SSA graph for the selected function" data-transform="${escapeXml(transform)}">
     ${edgesSvg}${nodesSvg}
   </svg>`;
   const eqns = nodes.filter(n => n.kind !== "in").length;

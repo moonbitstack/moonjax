@@ -3,6 +3,7 @@
   var root = document.documentElement;
   var doc = document;
   var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var manualTheme = false;
 
   /* Two states, system by default: every fresh load asks prefers-color-scheme. */
   function systemTheme() { return media && media.matches ? "dark" : "light"; }
@@ -18,6 +19,71 @@
   }
   applyTheme(systemTheme());
 
+  /* Overlay page scrollbar: hides the native gutter so the header spans the
+     full viewport, draws a slim thumb above the header, and lets it drag. */
+  function initOverlayScrollbar() {
+    var track = doc.createElement("div");
+    track.className = "page-scroll";
+    track.setAttribute("aria-hidden", "true");
+    var thumb = doc.createElement("div");
+    thumb.className = "page-scroll-thumb";
+    track.appendChild(thumb);
+    doc.body.appendChild(track);
+
+    var dragging = false;
+    var grab = 0;
+
+    function metrics() {
+      var vh = window.innerHeight;
+      var sh = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+      var max = Math.max(1, sh - vh);
+      var h = Math.max(34, Math.min(vh, Math.round(vh * vh / Math.max(sh, 1))));
+      var top = (window.scrollY / max) * (vh - h);
+      return { vh: vh, max: max, h: h, top: Math.min(Math.max(0, top), Math.max(0, vh - h)) };
+    }
+    function paint() {
+      var m = metrics();
+      thumb.style.height = m.h + "px";
+      thumb.style.transform = "translateY(" + m.top + "px)";
+    }
+    function scrollToPointer(clientY) {
+      var m = metrics();
+      var top = Math.min(Math.max(0, clientY - grab), Math.max(0, m.vh - m.h));
+      var span = m.vh - m.h;
+      window.scrollTo(0, span > 0 ? (top / span) * m.max : 0);
+    }
+
+    thumb.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      dragging = true;
+      var rect = thumb.getBoundingClientRect();
+      grab = event.clientY - rect.top;
+      thumb.classList.add("dragging");
+      if (thumb.setPointerCapture) thumb.setPointerCapture(event.pointerId);
+    });
+    thumb.addEventListener("pointermove", function (event) {
+      if (dragging) scrollToPointer(event.clientY);
+    });
+    function endDrag(event) {
+      if (!dragging) return;
+      dragging = false;
+      thumb.classList.remove("dragging");
+      if (thumb.releasePointerCapture && event.pointerId !== undefined) {
+        try { thumb.releasePointerCapture(event.pointerId); } catch (err) { /* already released */ }
+      }
+    }
+    thumb.addEventListener("pointerup", endDrag);
+    thumb.addEventListener("pointercancel", endDrag);
+
+    window.addEventListener("scroll", paint, { passive: true });
+    window.addEventListener("resize", paint);
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(paint).observe(doc.body); } catch (err) { /* older engine */ }
+    }
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(paint);
+    paint();
+  }
+
   function ready(fn) {
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", fn, { once: true });
     else fn();
@@ -27,11 +93,12 @@
     applyTheme(root.dataset.theme || systemTheme());
     Array.prototype.forEach.call(doc.querySelectorAll("[data-theme-toggle]"), function (button) {
       button.addEventListener("click", function () {
+        manualTheme = true;
         applyTheme(root.dataset.theme === "dark" ? "light" : "dark");
       });
     });
     if (media) {
-      var onMedia = function () { applyTheme(systemTheme()); };
+      var onMedia = function () { if (!manualTheme) applyTheme(systemTheme()); };
       if (media.addEventListener) media.addEventListener("change", onMedia);
       else if (media.addListener) media.addListener(onMedia);
     }
@@ -39,6 +106,8 @@
     function markTop() { root.classList.toggle("at-top", window.scrollY === 0); }
     window.addEventListener("scroll", markTop, { passive: true });
     markTop();
+
+    initOverlayScrollbar();
 
     var sideLinks = Array.prototype.slice.call(doc.querySelectorAll(".toc a[href^='#'], .api-nav a[href^='#']"));
     if (sideLinks.length) {

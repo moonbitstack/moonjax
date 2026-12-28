@@ -6,6 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guide · moonjax</title>
 <meta name="description" content="A progressive guide to moonjax: tensors, grad, jvp, vjp, jacobians, higher-order derivatives, vmap, pytrees, tapes, control flow, Jaxpr and JIT lowering.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0c">
+<meta property="og:title" content="Guide · moonjax">
+<meta property="og:description" content="A progressive guide to moonjax: tensors, grad, jvp, vjp, jacobians, higher-order derivatives, vmap, pytrees, tapes, control flow, Jaxpr and JIT lowering.">
+<meta property="og:type" content="article">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -53,7 +59,7 @@
       <header class="page-head rise">
         <p class="eyebrow">Progressive guide</p>
         <h1>From one derivative to nested transforms.</h1>
-        <p class="sub">Every snippet compiles as written and every output below comes from running it. Read in order to cover every package of moonjax, from <code>spec</code> and <code>trace</code> to <code>tree</code>, <code>ast</code>, <code>jit</code> and <code>laws</code>.</p>
+        <p class="sub">Every snippet is real MoonBit code and every output below is what it prints. Read in order to cover every package of moonjax, from <code>spec</code> and <code>trace</code> to <code>tree</code>, <code>ast</code>, <code>jit</code> and <code>laws</code>.</p>
       </header>
 
       <div class="note"><b>Install.</b> Run <code>moon add moonbitstack/moonjax</code> in a MoonBit project, or add <code>"moonbitstack/moonjax"</code> to the dependencies in <code>moon.mod</code>. This guide uses the root module <code>@moonjax</code> plus the packages <code>@spec</code>, <code>@trace</code>, <code>@tree</code>, <code>@ast</code> and <code>@gen</code>.</div>
@@ -522,7 +528,7 @@ optimize_egraph: 3 equations -> 1   logsumexp([1000, 1001]) = 1001.3132616875182
 <footer class="site-footer"><div class="wrap footer-row">
   <div class="footer-meta">
     <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
-    <div>Every snippet in this guide is compiled in CI.</div>
+    <div>Every snippet is real code; every output is what it prints.</div>
   </div>
   <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
 </body>

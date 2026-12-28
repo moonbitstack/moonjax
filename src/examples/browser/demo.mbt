@@ -187,7 +187,7 @@ fn graph_json(jp : @ir.Jaxpr) -> String {
     first = false
     let sh = shape_label(v.aval)
     sb.write_string(
-      "{\"id\":\"v\{v.id}\",\"op\":\"in\",\"detail\":\"x : f64\{sh}\",\"shape\":\"\{sh}\",\"kind\":\"in\"}",
+      "{\"id\":\"v\{v.id}\",\"op\":\"in\",\"detail\":\"x : f64\",\"shape\":\"\{sh}\",\"kind\":\"in\"}",
     )
   }
   for eqn in jp.eqns {
