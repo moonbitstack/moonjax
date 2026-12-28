@@ -155,7 +155,7 @@ html:not(.at-top) .site-header::after { opacity: 1; }
   font-size: 16px;
   letter-spacing: -.03em;
 }
-.brand img { width: 24px; height: 24px; display: block; }
+.brand-mark { width: 25px; height: 25px; display: block; flex: none; }
 .site-nav { display: flex; align-items: center; gap: 30px; }
 .site-nav a, .site-nav button {
   font-family: var(--mono);
@@ -711,7 +711,7 @@ pre.sig {
   .site-nav { gap: 10px; }
   .site-nav a, .site-nav button { font-size: 9.5px; letter-spacing: .02em; }
   .brand { font-size: 15px; gap: 7px; }
-  .brand img { width: 22px; height: 22px; }
+  .brand-mark { width: 22px; height: 22px; }
   .facts { padding: 64px 0 72px; }
   .facts .lead { margin-bottom: 48px; }
   .fact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; }

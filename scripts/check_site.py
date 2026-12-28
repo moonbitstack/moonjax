@@ -44,9 +44,11 @@ def check_pages():
             fail(f'{name}: must declare <html lang="en">')
         if not re.search(r'<link rel="icon" href="data:image/svg\+xml,[^"]*xmlns=\'', text):
             fail(f"{name}: favicon must be a data URI with xmlns and single quotes")
-        for asset in ("assets/site.css", "assets/site.js", "assets/logo.svg"):
+        for asset in ("assets/site.css", "assets/site.js"):
             if asset not in text:
                 fail(f"{name}: does not reference {asset}")
+        if 'class="brand-mark"' not in text or '<g fill="currentColor">' not in text:
+            fail(f"{name}: header mark must be an inline SVG that follows the theme ink")
         if text.count(REPO) < 2:
             fail(f"{name}: repository link must appear in header and footer")
         for target in ('href="./"', "href=\"guide.html\"", "href=\"api.html\"", "href=\"lab.html\""):
@@ -140,6 +142,21 @@ def check_css():
             fail(f"site.css: missing {needle}")
 
 
+def check_brand():
+    logo = DOCS / "assets" / "logo.svg"
+    if not logo.is_file():
+        fail("assets/logo.svg: missing")
+    else:
+        svg = read(logo)
+        if 'viewBox="0 0 1024 1024"' not in svg or "mj-ink" not in svg:
+            fail("assets/logo.svg: unexpected logo markup")
+        if "<rect" not in svg:
+            fail("assets/logo.svg: the crossbar-to-x seam bridge is missing")
+    for name in ("logo-egg-ink.svg", "logo-egg-slab.svg"):
+        if not (DOCS / "assets" / name).is_file():
+            fail(f"assets/{name}: missing easter egg mark")
+
+
 def check_js():
     js = read(JS)
     if "prefers-color-scheme: dark" not in js:
@@ -150,6 +167,9 @@ def check_js():
     for needle in ("dragstart", "keydown", "preventDefault", "data-theme-toggle", "page-scroll-thumb"):
         if needle not in js:
             fail(f"site.js: missing behaviour {needle}")
+    for needle in ("logo-egg-ink.svg", "logo-egg-slab.svg", "0.02", "brand-mark"):
+        if needle not in js:
+            fail(f"site.js: missing the rare-mark behaviour for {needle}")
 
 
 def check_api_fresh():
@@ -193,6 +213,7 @@ def check_engine():
 def main():
     check_pages()
     check_css()
+    check_brand()
     check_js()
     check_api_fresh()
     check_engine()

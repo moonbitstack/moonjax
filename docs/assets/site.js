@@ -89,8 +89,40 @@
     else fn();
   }
 
+
+  /* Rare easter eggs: on about 2% of page loads the header mark and favicon
+     switch to one of the two alt marks for that visit. Nothing else changes. */
+  function initEasterEgg() {
+    if (Math.random() >= 0.02) return;
+    var eggs = ["assets/logo-egg-ink.svg", "assets/logo-egg-slab.svg"];
+    var pick = eggs[Math.floor(Math.random() * eggs.length)];
+    var mark = doc.querySelector(".brand-mark");
+    if (!mark || !window.fetch) return;
+    fetch(pick).then(function (response) {
+      if (!response.ok) throw new Error("egg missing");
+      return response.text();
+    }).then(function (text) {
+      var parsed = new DOMParser().parseFromString(text, "image/svg+xml");
+      var source = parsed.documentElement;
+      if (!source || source.nodeName.toLowerCase() !== "svg") return;
+      var paths = Array.prototype.slice.call(source.querySelectorAll("path"));
+      if (!paths.length) return;
+      while (mark.firstChild) mark.removeChild(mark.firstChild);
+      paths.forEach(function (node) {
+        var imported = doc.importNode(node, true);
+        imported.setAttribute("fill", "currentColor");
+        imported.removeAttribute("style");
+        mark.appendChild(imported);
+      });
+      mark.setAttribute("viewBox", source.getAttribute("viewBox") || "0 0 1024 1024");
+      var icon = doc.querySelector('link[rel="icon"]');
+      if (icon) icon.setAttribute("href", pick);
+    }).catch(function () { /* keep the standard mark */ });
+  }
+
   ready(function () {
     applyTheme(root.dataset.theme || systemTheme());
+    initEasterEgg();
     Array.prototype.forEach.call(doc.querySelectorAll("[data-theme-toggle]"), function (button) {
       button.addEventListener("click", function () {
         manualTheme = true;
