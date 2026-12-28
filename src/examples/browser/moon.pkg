@@ -1,0 +1,9 @@
+import {
+  "moonbitstack/moonjax/ir",
+  "moonbitstack/moonjax/spec",
+  "moonbitstack/moonjax/trace",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")
