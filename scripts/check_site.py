@@ -76,7 +76,7 @@ def check_pages():
     for piece in ('id="field-canvas"', "moonjax_field", "moonjax_point", "engine/moonjax.js"):
         if piece not in home:
             fail(f"index.html: live gradient field is incomplete (missing {piece})")
-    for piece in ('id="packages"', 'data-copy="moon add moonbitstack/moonjax"', 'class="fact-grid"'):
+    for piece in ('id="packages"', 'data-copy="moon add moonbitstack/moonjax"', 'class="sig-table"'):
         if piece not in home:
             fail(f"index.html: homepage section is missing {piece}")
     guide = read(DOCS / "guide.html")
@@ -86,7 +86,7 @@ def check_pages():
     if guide.count('class="out"') < 12:
         fail("guide.html: expected an output block for each chapter")
     lab = read(DOCS / "lab.html")
-    for piece in ("moonjax_run_at", "engine/moonjax.js", 'id="graph-host"', 'id="out-jaxpr"'):
+    for piece in ("moonjax_run_at", "engine/moonjax.js", 'id="graph-host"', 'id="out-jaxpr"', 'data-zoom="fit"', 'data-zoom="raw"', 'id="graph-deriv"'):
         if piece not in lab:
             fail(f"lab.html: interactive demo is incomplete (missing {piece})")
     api = read(DOCS / "api.html")
@@ -135,9 +135,9 @@ def check_css():
         side = re.search(r"border-(?:left|right|top|bottom)\s*:\s*([^;}]+)", block)
         if rounded and side and side.group(1).strip() not in ("0", "none"):
             fail(f"site.css: single-side border with a radius: {block[:80]}")
-    if "font-family: var(--sans)" not in css or "--mono" not in css:
+    if "font-family: var(--sans)" not in css or "--mono" not in css or "--serif" not in css:
         fail("site.css: missing the site typography variables")
-    for needle in (".page-scroll-thumb", ".pkg-list", ".install-band"):
+    for needle in (".page-scroll-thumb", ".pkg-list", ".install-band", ".sig-table", ".header-utils"):
         if needle not in css:
             fail(f"site.css: missing {needle}")
 

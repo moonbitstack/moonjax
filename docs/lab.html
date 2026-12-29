@@ -7,14 +7,14 @@
 <title>Lab · moonjax</title>
 <meta name="description" content="Pick a function and a transform; trace the 12-primitive differentiable IR and read high-order derivatives produced by moonjax compiled to JavaScript.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfb">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0b">
 <meta property="og:title" content="Transform lab · moonjax">
 <meta property="og:description" content="Pick a function and a transform; read live derivatives and the typed SSA graph produced by moonjax compiled to JavaScript.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
 <script src="assets/site.js"></script>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -25,13 +25,18 @@
       <svg class="brand-mark" viewBox="0 0 1024 1024" aria-hidden="true"><g fill="currentColor"><path d="M993.761882 443.392c0 5.782588-6.264471 11.866353-12.107294 11.866353h-84.329412c-6.023529 0-12.227765 6.023529-18.130823 12.107294l-72.282353 78.064941v17.950118l60.235294 120.350118c5.903059 5.903059 12.047059 11.986824 17.950118 11.986823h36.141176a12.649412 12.649412 0 0 1 11.926588 12.047059v96.37647c0 5.782588-5.903059 11.866353-11.926588 11.866353h-96.316235c-5.782588 0-18.070588-6.023529-18.070588-11.986823l-78.366118-156.310588c0-6.023529-6.023529-6.023529-11.986823 0l-138.541177 156.310588c0 6.023529-11.986824 11.986824-18.070588 11.986823H463.631059c-6.023529 0-11.986824-6.023529-11.986824-11.986823V707.764706c0-6.083765 6.023529-12.047059 11.986824-12.047059h84.329412c6.144 0 11.926588-6.083765 18.010353-6.083765l108.303058-126.253176v-17.829647l-35.900235-78.064941c-6.204235-6.023529-12.167529-12.167529-18.311529-12.16753H523.565176c-6.023529 0-11.866353-5.963294-11.866352-11.926588 0 6.023529-6.023529 11.926588-12.047059 11.926588H361.411765l-90.593883 360.929883c-11.745882 60.054588-29.876706 114.145882-60.235294 144.384-23.913412 29.997176-71.860706 36.080941-120.289882 36.080941H30.117647v-120.470588h60.114824s48.489412 11.926588 66.499764-60.054589L246.964706 455.258353H102.580706c-6.144 0-12.107294-6.023529-12.107294-11.986824V347.136c0-6.023529 5.963294-12.047059 12.107294-12.047059h174.561882L307.2 214.859294c18.070588-60.235294 48.188235-96.376471 78.185412-120.350118 114.386824-96.376471 246.904471-54.211765 307.2-42.164705v102.219294c-60.295529-11.685647-150.528-42.044235-216.847059 6.144-18.010353 12.047059-48.067765 42.224941-54.151529 60.235294l-29.876706 114.145882H499.952941c6.023529 0 12.047059 6.023529 12.047059 12.047059 0-6.023529 5.903059-12.047059 11.745882-12.047059h156.732236c6.144 0 12.107294 6.023529 18.070588 12.047059l54.211765 108.303059c0 6.023529 6.023529 6.023529 12.047058 0l102.4-108.42353c0-6.023529 12.167529-12.047059 18.070589-12.047058H981.835294c5.782588 0 12.047059 6.023529 12.047059 12.047058v96.195765h-0.120471v0.180706z"/><rect x="496" y="335" width="32" height="120"/></g></svg>moonjax
     </a>
     <nav class="site-nav" aria-label="Primary">
-      <a href="./">Home</a>
-      <a href="guide.html">Guide</a>
-      <a href="api.html">API</a>
-      <a href="lab.html" aria-current="page">Lab</a>
+      <a href="./"><span class="sec-num">§1</span>Monograph</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="guide.html"><span class="sec-num">§2</span>Guide</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="api.html"><span class="sec-num">§3</span>Reference</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="lab.html" aria-current="page"><span class="sec-num">§4</span>Transform Lab</a>
+    </nav>
+    <div class="header-utils">
       <button type="button" class="theme-toggle" data-theme-toggle>Dark</button>
       <a class="gh" href="https://github.com/moonbitstack/moonjax" aria-label="GitHub repository">GitHub ↗</a>
-    </nav>
+    </div>
   </div>
 </header>
 
@@ -73,19 +78,33 @@
   </section>
 
   <section class="lab-output rise rise-3" aria-live="polite">
-    <div>
-      <p class="readout-title">Output</p>
-      <div class="scalar-line"><span>Input point</span><b id="out-x">—</b></div>
-      <div class="scalar-line"><span id="out-f-label">f(x)</span><b id="out-f">—</b></div>
+    <div class="lab-readout-band">
+      <div>
+        <p class="readout-title">Output</p>
+        <div class="scalar-row">
+          <div class="scalar-line"><span>Input point</span><b id="out-x">—</b></div>
+          <div class="scalar-line"><span id="out-f-label">f(x)</span><b id="out-f">—</b></div>
+        </div>
+      </div>
       <div class="col-grid" id="out-cols"></div>
     </div>
     <div class="lab-graph">
-      <p class="readout-title">Expression graph — primal Jaxpr</p>
-      <div class="graph-box">
+      <div class="graph-toolbar">
+        <p class="readout-title">Expression graph — primal Jaxpr</p>
+        <div class="graph-meta">
+          <span id="graph-count">—</span>
+          <span class="deriv-readout" id="graph-deriv">∇f(x) · —</span>
+          <span class="zoom-toggle" role="group" aria-label="Graph zoom">
+            <button type="button" class="zoom-btn" data-zoom="fit" aria-pressed="true">Fit</button>
+            <button type="button" class="zoom-btn" data-zoom="raw" aria-pressed="false">1:1</button>
+          </span>
+        </div>
+      </div>
+      <div class="graph-box fit-mode" id="graph-box">
         <div class="graph-scroll" id="graph-host"></div>
         <div class="graph-summary">
-          <span id="graph-count">—</span>
-          <span>SSA values · data flow · scroll →</span>
+          <span id="graph-summary-left">SSA values · data flow left → right</span>
+          <span id="graph-summary-right">Scaled to fit full width</span>
         </div>
       </div>
       <div class="jaxpr-wrap">
@@ -202,12 +221,45 @@ function drawGraph(graph, transform) {
       <text class="sub" x="${p.x + 10}" y="${p.y + 28}">${escapeXml(sub.length > 23 ? sub.slice(0, 22) + "…" : sub)}</text>
     </g>`;
   });
-  host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="width:${width}px;height:${height}px" role="img" aria-label="Jaxpr SSA graph for the selected function" data-transform="${escapeXml(transform)}">
+  host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Jaxpr SSA graph for the selected function" data-transform="${escapeXml(transform)}" data-width="${width}" data-height="${height}">
     ${edgesSvg}${nodesSvg}
   </svg>`;
+  applyZoom();
   const eqns = nodes.filter(n => n.kind !== "in").length;
   $("graph-count").textContent = `${eqns} equations · ${nodes.length} values · ${(graph.edges || []).length} edges`;
 }
+
+let graphZoom = "fit";
+function applyZoom() {
+  const box = $("graph-box");
+  const svg = $("graph-host").querySelector("svg");
+  const right = $("graph-summary-right");
+  if (!box) return;
+  box.classList.toggle("fit-mode", graphZoom === "fit");
+  box.classList.toggle("raw-mode", graphZoom === "raw");
+  if (svg) {
+    if (graphZoom === "raw") {
+      const w = svg.getAttribute("data-width");
+      const h = svg.getAttribute("data-height");
+      svg.style.width = w + "px";
+      svg.style.height = h + "px";
+    } else {
+      svg.style.width = "100%";
+      svg.style.height = "auto";
+    }
+  }
+  if (right) {
+    right.textContent = graphZoom === "fit" ? "Scaled to fit full width" : "1:1 pixel scale · scroll →";
+  }
+}
+
+document.querySelectorAll(".zoom-btn[data-zoom]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    graphZoom = btn.getAttribute("data-zoom");
+    document.querySelectorAll(".zoom-btn[data-zoom]").forEach(b => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+    applyZoom();
+  });
+});
 
 function escapeXml(s) {
   return String(s).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -232,6 +284,13 @@ function render(r) {
     });
     cols.appendChild(div);
   });
+  const firstCol = r.columns && r.columns[0];
+  if (firstCol && firstCol.values && firstCol.values.length) {
+    const vec = firstCol.values.map(fmt).join(", ");
+    $("graph-deriv").innerHTML = `${escapeXml(firstCol.label)} · <b>(${escapeXml(vec)})</b>`;
+  } else {
+    $("graph-deriv").textContent = "∇f(x) · —";
+  }
   $("out-jaxpr").textContent = r.jaxpr || "—";
   drawGraph(r.graph || {}, r.transform);
 }

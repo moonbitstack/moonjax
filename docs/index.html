@@ -7,14 +7,14 @@
 <title>moonjax — differentiable programming for MoonBit</title>
 <meta name="description" content="moonjax is a pure differentiable-programming engine for MoonBit: three-state tensors over ten dtypes, pytree and state-tree APIs, a 12-primitive typed SSA IR, and composable grad, jvp, vjp, hessian, vmap, jet, jit and pmap transforms.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfb">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0b">
 <meta property="og:title" content="moonjax — differentiable programming for MoonBit">
 <meta property="og:description" content="Three-state tensors, pytree and state-tree traversal, a 12-primitive typed SSA IR and composable transforms for MoonBit.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&display=swap" rel="stylesheet">
 <script src="assets/site.js"></script>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -25,48 +25,52 @@
       <svg class="brand-mark" viewBox="0 0 1024 1024" aria-hidden="true"><g fill="currentColor"><path d="M993.761882 443.392c0 5.782588-6.264471 11.866353-12.107294 11.866353h-84.329412c-6.023529 0-12.227765 6.023529-18.130823 12.107294l-72.282353 78.064941v17.950118l60.235294 120.350118c5.903059 5.903059 12.047059 11.986824 17.950118 11.986823h36.141176a12.649412 12.649412 0 0 1 11.926588 12.047059v96.37647c0 5.782588-5.903059 11.866353-11.926588 11.866353h-96.316235c-5.782588 0-18.070588-6.023529-18.070588-11.986823l-78.366118-156.310588c0-6.023529-6.023529-6.023529-11.986823 0l-138.541177 156.310588c0 6.023529-11.986824 11.986824-18.070588 11.986823H463.631059c-6.023529 0-11.986824-6.023529-11.986824-11.986823V707.764706c0-6.083765 6.023529-12.047059 11.986824-12.047059h84.329412c6.144 0 11.926588-6.083765 18.010353-6.083765l108.303058-126.253176v-17.829647l-35.900235-78.064941c-6.204235-6.023529-12.167529-12.167529-18.311529-12.16753H523.565176c-6.023529 0-11.866353-5.963294-11.866352-11.926588 0 6.023529-6.023529 11.926588-12.047059 11.926588H361.411765l-90.593883 360.929883c-11.745882 60.054588-29.876706 114.145882-60.235294 144.384-23.913412 29.997176-71.860706 36.080941-120.289882 36.080941H30.117647v-120.470588h60.114824s48.489412 11.926588 66.499764-60.054589L246.964706 455.258353H102.580706c-6.144 0-12.107294-6.023529-12.107294-11.986824V347.136c0-6.023529 5.963294-12.047059 12.107294-12.047059h174.561882L307.2 214.859294c18.070588-60.235294 48.188235-96.376471 78.185412-120.350118 114.386824-96.376471 246.904471-54.211765 307.2-42.164705v102.219294c-60.295529-11.685647-150.528-42.044235-216.847059 6.144-18.010353 12.047059-48.067765 42.224941-54.151529 60.235294l-29.876706 114.145882H499.952941c6.023529 0 12.047059 6.023529 12.047059 12.047059 0-6.023529 5.903059-12.047059 11.745882-12.047059h156.732236c6.144 0 12.107294 6.023529 18.070588 12.047059l54.211765 108.303059c0 6.023529 6.023529 6.023529 12.047058 0l102.4-108.42353c0-6.023529 12.167529-12.047059 18.070589-12.047058H981.835294c5.782588 0 12.047059 6.023529 12.047059 12.047058v96.195765h-0.120471v0.180706z"/><rect x="496" y="335" width="32" height="120"/></g></svg>moonjax
     </a>
     <nav class="site-nav" aria-label="Primary">
-      <a href="./" aria-current="page">Home</a>
-      <a href="guide.html">Guide</a>
-      <a href="api.html">API</a>
-      <a href="lab.html">Lab</a>
+      <a href="./" aria-current="page"><span class="sec-num">§1</span>Monograph</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="guide.html"><span class="sec-num">§2</span>Guide</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="api.html"><span class="sec-num">§3</span>Reference</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="lab.html"><span class="sec-num">§4</span>Transform Lab</a>
+    </nav>
+    <div class="header-utils">
       <button type="button" class="theme-toggle" data-theme-toggle>Dark</button>
       <a class="gh" href="https://github.com/moonbitstack/moonjax" aria-label="GitHub repository">GitHub ↗</a>
-    </nav>
+    </div>
   </div>
 </header>
 
 <main class="page-main">
   <section class="hero"><div class="wrap">
-    <div class="rise">
-      <p class="eyebrow">Differentiable programming for MoonBit</p>
-      <h1>Take derivatives<br>of <b>any program.</b></h1>
-      <p class="lede">Three-state tensors over ten dtypes, <strong>pytree</strong> and state-tree traversal, convolution and linear algebra, and one typed SSA IR behind <strong>grad</strong>, <strong>jvp</strong>, <strong>vjp</strong>, <strong>hessian</strong>, <strong>vmap</strong> and <strong>jet</strong>. Compose them in any order, then lower to moonggml when you need speed.</p>
+    <div class="hero-inner rise">
+      <p class="eyebrow">Monograph · Differentiable Programming</p>
+      <h1>Take derivatives<br>of <em>any program.</em></h1>
+      <p class="lede">Three-state tensors over ten dtypes, <strong>pytree</strong> and state-tree traversal, convolution and linear algebra, and one typed SSA IR behind <strong>grad</strong>, <strong>jvp</strong>, <strong>vjp</strong>, <strong>hessian</strong>, <strong>vmap</strong> and <strong>jet</strong>.</p>
       <div class="links">
-        <a class="tlink" href="guide.html">Read the guide →</a>
-        <a class="tlink" href="lab.html">Open the lab →</a>
+        <a class="tlink" href="guide.html">Read §2 Guide →</a>
+        <a class="tlink" href="lab.html">Open §4 Transform Lab →</a>
       </div>
     </div>
   </div></section>
 
-  <section class="home-section" id="field"><div class="wrap">
-    <div class="sec-head rise rise-2">
-      <p class="eyebrow">Compiled live</p>
-      <h2>Find the gradient direction.</h2>
-      <p>Move the pointer to inspect f and the steepest-ascent direction at any point. Contours, gradients and readouts all come from the MoonBit engine compiled for this page — no hand-written stand-in logic.</p>
-    </div>
-    <div class="field-toolbar">
+  <section class="home-field" id="field"><div class="wrap">
+    <div class="field-head rise rise-2">
+      <p class="field-caption"><b>Fig. 1</b>Contour &amp; gradient field · live MoonBit engine</p>
       <div class="chip-row" id="fn-chips" role="group" aria-label="Function">
         <button class="chip" type="button" data-fn="double_well" aria-pressed="true">Double well</button>
         <button class="chip" type="button" data-fn="tanh_mix" aria-pressed="false">Tanh mix</button>
         <button class="chip" type="button" data-fn="saddle" aria-pressed="false">Saddle</button>
         <button class="chip" type="button" data-fn="waves" aria-pressed="false">Waves</button>
       </div>
+    </div>
+    <div class="field-toolbar">
       <span class="formula" id="field-formula">f(x) = (‖x‖² − 1.2)² + 0.15‖x‖² + 0.35(x₁ + x₂)</span>
+      <span class="formula">Subtle arrows depict ∇f(x) direction at sampled grid points</span>
     </div>
     <div class="field-shell">
       <div class="field-canvas-wrap" id="field-wrap" tabindex="0" title="Arrow keys also move the probe">
-        <canvas id="field-canvas" role="img" aria-label="Contour plot of the selected function with a gradient direction probe"></canvas>
-        <span class="field-hint">Move pointer · red arrow = steepest ascent</span>
+        <canvas id="field-canvas" role="img" aria-label="Contour plot with tangent gradient-vector field and steepest ascent probe"></canvas>
+        <span class="field-hint">Move pointer · vermilion vector = ∇f(x)</span>
         <span class="field-axis ax-y" aria-hidden="true">y ↑</span>
         <span class="field-axis ax-x" aria-hidden="true">x →</span>
       </div>
@@ -81,13 +85,61 @@
     </div>
   </div></section>
 
-  <section class="facts"><div class="wrap">
-    <p class="lead">A small core with <em>no hidden magic</em> — twelve primitives, one trace stack, ten dtypes and four backends.</p>
-    <div class="fact-grid">
-      <article><span class="num-label">Primitives</span><strong>12</strong><p>Typed SSA operations, transposable and batchable by construction.</p></article>
-      <article><span class="num-label">Dtypes</span><strong>10</strong><p>Floating point, integer, boolean and complex types under one tensor API.</p></article>
-      <article><span class="num-label">Composition</span><strong class="sym">∞</strong><p>Nest grad, jvp, vjp, hessian, vmap, jet and scan without rewriting the function.</p></article>
-      <article><span class="num-label">Targets</span><strong>4</strong><p>wasm, wasm-gc, js and native, with moonggml JIT lowering and pmap.</p></article>
+  <section class="signatures" id="transforms"><div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">§1.1 Calculus of Transforms</p>
+      <h2>Mathematical transform signatures.</h2>
+      <p>Every operator shares one twelve-primitive SSA representation and one trace stack, so domain and codomain types compose without rewriting the primal function.</p>
+    </div>
+    <div class="sig-table-wrap">
+      <table class="sig-table" aria-label="Mathematical transform signatures">
+        <thead>
+          <tr>
+            <th>Operator</th>
+            <th>Signature</th>
+            <th>Mode / Order</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="op-name">grad</td>
+            <td class="op-type">(ℝⁿ → ℝ) → ℝⁿ → ℝⁿ</td>
+            <td class="op-mode">reverse · 1st</td>
+            <td class="op-desc">Cotangent sweep returning the exact gradient ∇f(x).</td>
+          </tr>
+          <tr>
+            <td class="op-name">jvp</td>
+            <td class="op-type">(ℝⁿ → ℝᵐ) × ℝⁿ × ℝⁿ → ℝᵐ × ℝᵐ</td>
+            <td class="op-mode">forward · 1st</td>
+            <td class="op-desc">Primal value and directional derivative (f(x), Jf(x)v) in one pass.</td>
+          </tr>
+          <tr>
+            <td class="op-name">vjp</td>
+            <td class="op-type">(ℝⁿ → ℝᵐ) × ℝⁿ → ℝᵐ × (ℝᵐ → ℝⁿ)</td>
+            <td class="op-mode">reverse · 1st</td>
+            <td class="op-desc">Primal value with a pullback closure mapping cotangents u ↦ Jf(x)ᵀu.</td>
+          </tr>
+          <tr>
+            <td class="op-name">hessian</td>
+            <td class="op-type">(ℝⁿ → ℝ) → ℝⁿ → ℝⁿˣⁿ</td>
+            <td class="op-mode">fwd ∘ rev · 2nd</td>
+            <td class="op-desc">Full second-order curvature matrix Hᵢⱼ = ∂²f / ∂xᵢ∂xⱼ.</td>
+          </tr>
+          <tr>
+            <td class="op-name">vmap</td>
+            <td class="op-type">(ℝⁿ → ℝᵐ) → ℝᴮˣⁿ → ℝᴮˣᵐ</td>
+            <td class="op-mode">vectorising</td>
+            <td class="op-desc">Lifts any function or derivative along a batch axis without loops.</td>
+          </tr>
+          <tr>
+            <td class="op-name">jet</td>
+            <td class="op-type">(ℝⁿ → ℝᵐ) × ℝⁿ × (ℝⁿ)ᵏ → ℝᵐ × (ℝᵐ)ᵏ</td>
+            <td class="op-mode">forward · k-th</td>
+            <td class="op-desc">Truncated Taylor series coefficients propagated simultaneously.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div></section>
 
@@ -175,8 +227,9 @@ function drawFieldLayer() {
   const c = offscreen.getContext("2d");
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const { nx, ny, f } = field;
-  const ink = css("--ink") || "#141413";
-  const red = css("--red") || "#d42a1e";
+  const isDark = document.documentElement.dataset.theme === "dark";
+  const ink = css("--ink") || (isDark ? "#f0efe9" : "#111110");
+  const red = css("--red") || (isDark ? "#eb4d34" : "#d9381e");
   const vals = f.map(v => v[0]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const levels = [];
@@ -206,10 +259,52 @@ function drawFieldLayer() {
         case 10: seg(left, bottom); seg(top, right); break;
       }
     }
-    c.strokeStyle = li === 5 ? hexA(red, 0.48) : hexA(ink, li % 2 ? 0.18 : 0.12);
-    c.lineWidth = li === 5 ? 0.9 : 0.7;
+    const baseA = isDark ? (li % 2 ? 0.24 : 0.16) : (li % 2 ? 0.29 : 0.19);
+    c.strokeStyle = li === 5 ? hexA(red, isDark ? 0.62 : 0.58) : hexA(ink, baseA);
+    c.lineWidth = li === 5 ? 1.15 : (li % 2 ? 0.85 : 0.7);
     c.stroke();
   });
+
+  // Subtle tangent gradient-vector field (quiver) from real engine gradients
+  const mags = [];
+  const stepX = Math.max(2, Math.round(nx / 16));
+  const stepY = Math.max(2, Math.round(ny / 10));
+  for (let j = 2; j < ny - 2; j += stepY) {
+    for (let i = 2; i < nx - 2; i += stepX) {
+      const sample = f[j * nx + i];
+      if (!sample || sample.length < 3) continue;
+      const m = Math.hypot(sample[1], sample[2]);
+      if (Number.isFinite(m) && m > 1e-6) mags.push(m);
+    }
+  }
+  const refMag = mags.length ? Math.max(...mags) * 0.45 : 1;
+  c.strokeStyle = hexA(ink, isDark ? 0.28 : 0.30);
+  c.fillStyle = hexA(ink, isDark ? 0.30 : 0.32);
+  c.lineWidth = 0.85;
+  c.lineCap = "round";
+  for (let j = 2; j < ny - 2; j += stepY) {
+    for (let i = 2; i < nx - 2; i += stepX) {
+      const sample = f[j * nx + i];
+      if (!sample || sample.length < 3) continue;
+      const gx = sample[1], gy = sample[2];
+      const m = Math.hypot(gx, gy);
+      if (!Number.isFinite(m) || m < 1e-5) continue;
+      const ux = gx / m, uy = -gy / m;
+      const len = 6 + Math.min(1, Math.log1p(m) / Math.log1p(refMag + 1)) * 11;
+      const x0 = px(i), y0 = py(j);
+      const x1 = x0 + ux * len, y1 = y0 + uy * len;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x1, y1);
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      const hl = 3.2;
+      c.moveTo(x1, y1);
+      c.lineTo(x1 - hl * Math.cos(ang - 0.55), y1 - hl * Math.sin(ang - 0.55));
+      c.moveTo(x1, y1);
+      c.lineTo(x1 - hl * Math.cos(ang + 0.55), y1 - hl * Math.sin(ang + 0.55));
+      c.stroke();
+    }
+  }
   return { w, h };
 }
 
