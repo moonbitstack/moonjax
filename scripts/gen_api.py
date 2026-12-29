@@ -437,7 +437,7 @@ def render():
             if html.escape(name) not in rendered_pkg and html.escape(leaf) not in rendered_pkg:
                 raise SystemExit(f"{pkg}: interface item {name} is missing from the reference")
 
-    summary_en = f"{len(PACKAGES)} packages · {total_entries} public entries · generated from pkg.generated.mbti and /// doc comments"
+    summary_en = f"{len(PACKAGES)} packages · {total_entries} public entries — types, traits, transforms and re-exports."
     page = (DOCS / "api.template.html").read_text(encoding="utf-8")
     page = page.replace("<!-- summary -->", html.escape(summary_en))
     page = page.replace("<!-- nav -->", "\n".join(nav))

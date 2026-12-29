@@ -90,7 +90,7 @@
     </div>
     <div class="lab-graph">
       <div class="graph-toolbar">
-        <p class="readout-title">Expression graph — primal Jaxpr</p>
+        <p class="readout-title" id="graph-title">Expression graph — REVERSE-MODE COTANGENT · grad</p>
         <div class="graph-meta">
           <span id="graph-count">—</span>
           <span class="deriv-readout" id="graph-deriv">∇f(x) · —</span>
@@ -121,7 +121,7 @@
     <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
     <div>Every value and graph on this page comes from the compiled moonjax build.</div>
   </div>
-  <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
+  <div class="footer-links"><a href="./"><span class="sec-num">§1</span>Monograph</a><span class="nav-sep" aria-hidden="true">·</span><a href="guide.html"><span class="sec-num">§2</span>Guide</a><span class="nav-sep" aria-hidden="true">·</span><a href="api.html"><span class="sec-num">§3</span>Reference</a><span class="nav-sep" aria-hidden="true">·</span><a href="lab.html"><span class="sec-num">§4</span>Transform Lab</a><span class="nav-sep" aria-hidden="true">·</span><a href="https://github.com/moonbitstack/moonjax">GitHub ↗</a></div></div></footer>
 
 <script type="module">
 const engineUrl = new URL("./engine/moonjax.js", import.meta.url);
@@ -143,6 +143,13 @@ const noun = {
   vjp: "vjp: pullback closure",
   hessian: "hessian: jacfwd ∘ jacrev",
   vmap: "vmap: batch axis over grad"
+};
+const graphCaptions = {
+  grad: "REVERSE-MODE COTANGENT · grad",
+  jvp: "FORWARD TANGENT · jvp",
+  vjp: "PULLBACK · vjp",
+  hessian: "CURVATURE · hessian",
+  vmap: "VECTORISED AXIS · vmap"
 };
 const $ = id => document.getElementById(id);
 const fnOpts = $("fn-opts"), trOpts = $("tr-opts");
@@ -186,7 +193,7 @@ function drawGraph(graph, transform) {
     (cols[lv] = cols[lv] || []).push(n);
   });
   const maxCol = cols.length - 1;
-  const cellW = 122, cellH = 36, colStep = 164, rowH = 52, padX = 18, padY = 18;
+  const cellW = 148, cellH = 40, colStep = 190, rowH = 56, padX = 18, padY = 18;
   const width = Math.max(560, padX * 2 + maxCol * colStep + cellW);
   let rows = 0;
   cols.forEach(col => { rows = Math.max(rows, (col || []).length); });
@@ -217,8 +224,8 @@ function drawGraph(graph, transform) {
     const cls = n.kind === "in" ? "in" : outs.has(n.id) ? "out" : "";
     nodesSvg += `<g class="gnode ${cls}">
       <rect x="${p.x}" y="${p.y}" width="${cellW}" height="${cellH}" rx="0"/>
-      <text x="${p.x + 10}" y="${p.y + 15}">${escapeXml(label)}</text>
-      <text class="sub" x="${p.x + 10}" y="${p.y + 28}">${escapeXml(sub.length > 23 ? sub.slice(0, 22) + "…" : sub)}</text>
+      <text x="${p.x + 10}" y="${p.y + 16}">${escapeXml(label)}</text>
+      <text class="sub" x="${p.x + 10}" y="${p.y + 31}">${escapeXml(sub.length > 22 ? sub.slice(0, 21) + "…" : sub)}</text>
     </g>`;
   });
   host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Jaxpr SSA graph for the selected function" data-transform="${escapeXml(transform)}" data-width="${width}" data-height="${height}">
@@ -291,6 +298,11 @@ function render(r) {
   } else {
     $("graph-deriv").textContent = "∇f(x) · —";
   }
+  const gTitle = $("graph-title");
+  if (gTitle) {
+    const mode = graphCaptions[r.transform] || graphCaptions[trId] || String(r.transform || trId);
+    gTitle.textContent = `Expression graph — ${mode}`;
+  }
   $("out-jaxpr").textContent = r.jaxpr || "—";
   drawGraph(r.graph || {}, r.transform);
 }
@@ -324,6 +336,8 @@ trOpts.addEventListener("click", ev => {
   trOpts.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
   const label = document.getElementById("out-f-label");
   label.textContent = noun[trId] ? noun[trId].split(":")[0] + " · f(x)" : "f(x)";
+  const gTitle = $("graph-title");
+  if (gTitle && graphCaptions[trId]) gTitle.textContent = `Expression graph — ${graphCaptions[trId]}`;
   update();
 });
 [x1, x2].forEach(input => input.addEventListener("change", update));

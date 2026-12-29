@@ -176,7 +176,7 @@
     <div><b>moonjax</b> · Apache-2.0 · <a href="https://github.com/moonbitstack/moonjax">moonbitstack/moonjax</a></div>
     <div>Differentiable programming and composable transforms for MoonBit.</div>
   </div>
-  <div class="footer-links"><a href="./">Home</a><a href="guide.html">Guide</a><a href="api.html">API</a><a href="lab.html">Lab</a><a href="https://github.com/moonbitstack/moonjax">GitHub</a></div></div></footer>
+  <div class="footer-links"><a href="./"><span class="sec-num">§1</span>Monograph</a><span class="nav-sep" aria-hidden="true">·</span><a href="guide.html"><span class="sec-num">§2</span>Guide</a><span class="nav-sep" aria-hidden="true">·</span><a href="api.html"><span class="sec-num">§3</span>Reference</a><span class="nav-sep" aria-hidden="true">·</span><a href="lab.html"><span class="sec-num">§4</span>Transform Lab</a><span class="nav-sep" aria-hidden="true">·</span><a href="https://github.com/moonbitstack/moonjax">GitHub ↗</a></div></div></footer>
 
 <script type="module">
 const engineUrl = new URL("./engine/moonjax.js", import.meta.url);
@@ -232,21 +232,23 @@ function drawFieldLayer() {
   const red = css("--red") || (isDark ? "#eb4d34" : "#d9381e");
   const vals = f.map(v => v[0]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
-  const levels = [];
-  for (let i = 1; i <= 11; i++) levels.push(lo + (hi - lo) * i / 12);
+  const innerLevels = [0.08, 0.22, 0.45, 0.75].filter(v => v > lo && v < hi);
+  const outerLevels = [];
+  for (let i = 1; i <= 11; i++) outerLevels.push(lo + (hi - lo) * i / 12);
+  const levels = innerLevels.map(v => ({ v, inner: true })).concat(outerLevels.map((v, li) => ({ v, inner: false, li })));
   const px = i => i / (nx - 1) * w;
   const py = j => j / (ny - 1) * h;
   const at = (i, j) => f[j * nx + i][0];
-  levels.forEach((lv, li) => {
+  levels.forEach(({ v: lv, inner, li }) => {
     c.beginPath();
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const a = at(i, j), b = at(i + 1, j), cc = at(i + 1, j + 1), d = at(i, j + 1);
       const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (cc > lv ? 2 : 0) | (d > lv ? 1 : 0);
       if (idx === 0 || idx === 15) continue;
-      const top = [px(i) + (lv - a) / (b - a) * (px(i + 1) - px(i)), py(j)];
-      const right = [px(i + 1), py(j) + (lv - b) / (cc - b) * (py(j + 1) - py(j))];
-      const bottom = [px(i) + (lv - d) / (cc - d) * (px(i + 1) - px(i)), py(j + 1)];
-      const left = [px(i), py(j) + (lv - a) / (d - a) * (py(j + 1) - py(j))];
+      const top = [px(i) + (lv - a) / ((b - a) || 1e-12) * (px(i + 1) - px(i)), py(j)];
+      const right = [px(i + 1), py(j) + (lv - b) / ((cc - b) || 1e-12) * (py(j + 1) - py(j))];
+      const bottom = [px(i) + (lv - d) / ((cc - d) || 1e-12) * (px(i + 1) - px(i)), py(j + 1)];
+      const left = [px(i), py(j) + (lv - a) / ((d - a) || 1e-12) * (py(j + 1) - py(j))];
       const seg = (p, q) => { c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); };
       switch (idx) {
         case 1: case 14: seg(left, bottom); break;
@@ -259,11 +261,29 @@ function drawFieldLayer() {
         case 10: seg(left, bottom); seg(top, right); break;
       }
     }
-    const baseA = isDark ? (li % 2 ? 0.24 : 0.16) : (li % 2 ? 0.29 : 0.19);
-    c.strokeStyle = li === 5 ? hexA(red, isDark ? 0.62 : 0.58) : hexA(ink, baseA);
-    c.lineWidth = li === 5 ? 1.15 : (li % 2 ? 0.85 : 0.7);
+    if (inner) {
+      c.strokeStyle = hexA(ink, isDark ? 0.26 : 0.28);
+      c.lineWidth = 0.72;
+    } else {
+      const baseA = isDark ? (li % 2 ? 0.24 : 0.16) : (li % 2 ? 0.29 : 0.19);
+      c.strokeStyle = li === 5 ? hexA(red, isDark ? 0.62 : 0.58) : hexA(ink, baseA);
+      c.lineWidth = li === 5 ? 1.15 : (li % 2 ? 0.85 : 0.7);
+    }
     c.stroke();
   });
+
+  // Delicate dashed zero-axes behind the vermilion gradient vector
+  c.save();
+  c.setLineDash([4, 5]);
+  c.strokeStyle = hexA(ink, isDark ? 0.20 : 0.22);
+  c.lineWidth = 0.75;
+  c.beginPath();
+  c.moveTo(w * 0.5, 0);
+  c.lineTo(w * 0.5, h);
+  c.moveTo(0, h * 0.5);
+  c.lineTo(w, h * 0.5);
+  c.stroke();
+  c.restore();
 
   // Subtle tangent gradient-vector field (quiver) from real engine gradients
   const mags = [];
