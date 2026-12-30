@@ -48,7 +48,7 @@
       <p>Complete reference for types, traits, transforms and re-exports across all eight packages.</p>
     </div>
     <div class="api-head-right">
-      <p class="api-index-meta" id="api-summary">9 packages · 724 public entries — types, traits, transforms and re-exports.</p>
+      <p class="api-index-meta" id="api-summary">9 packages · 730 public entries — types, traits, transforms and re-exports.</p>
       <div class="api-filter">
         <label for="api-filter">Search symbols</label>
         <input id="api-filter" type="search" placeholder="grad, Jaxpr, VarRef…" autocomplete="off" spellcheck="false">
@@ -124,11 +124,13 @@
 <a href="#tree-treefilter">TreeFilter</a>
 <a href="#tree-varref">VarRef</a>
 </div>
-<a href="#pkg-ast">ast <span class="muted">· 9</span></a>
+<a href="#pkg-ast">ast <span class="muted">· 15</span></a>
 <div class="nav-sub">
 <a href="#ast-fngenerator">FnGenerator</a>
 <a href="#ast-gradgenerator">GradGenerator</a>
+<a href="#ast-jaxgenerator">JaxGenerator</a>
 <a href="#ast-pytreegenerator">PytreeGenerator</a>
+<a href="#ast-statefulgenerator">StatefulGenerator</a>
 </div>
 <a href="#pkg-jit">jit <span class="muted">· 39</span></a>
 <div class="nav-sub">
@@ -1475,7 +1477,7 @@ shared `varref` ids are deduplicated into a single leaf slot so tied weights nev
 <div class="entry" id="tree-pub-impl-bitor-for-treefilter" data-search="pub impl bitor for treefilter"><div class="entry-head"><span class="kind">impl</span><h3>pub impl BitOr for TreeFilter</h3></div><pre class="sig">pub impl BitOr for TreeFilter</pre></div>
 </details>
 <details class="pkg" id="pkg-ast" open>
-<summary><h2>ast</h2><span class="count">9 items</span><span class="route">moonbitstack/moonjax/ast</span></summary>
+<summary><h2>ast</h2><span class="count">15 items</span><span class="route">moonbitstack/moonjax/ast</span></summary>
 <p class="pkg-intro">Compile-time moonast generators for #jax.pytree, #jax.fn and #jax.grad.</p>
 <p class="readout-title" style="margin-top:24px">Types</p>
 <div class="entry" id="ast-fngenerator" data-search="fngenerator pub struct fngenerator _unit : unit fngenerator::new pub fn fngenerator::new() -&gt; self creates a `#jax.fn` generator instance.">
@@ -1498,6 +1500,16 @@ shared `varref` ids are deduplicated into a single leaf slot so tied weights nev
 <div class="doc"><p>Creates a <code>#jax.grad</code> generator instance.</p></div>
 </div>
 </div>
+<div class="entry" id="ast-jaxgenerator" data-search="jaxgenerator pub struct jaxgenerator _unit : unit jaxgenerator::new pub fn jaxgenerator::new() -&gt; self creates a composite `#jax.*` generator instance.">
+<div class="entry-head"><span class="kind">struct</span><h3>JaxGenerator</h3></div>
+<div class="doc"><p>Composite <code>#jax.*</code> generator running pytree, stateful, fn, and grad passes in order.</p></div>
+<pre class="sig">pub struct JaxGenerator</pre>
+<ul class="variants"><li>_unit : Unit</li></ul>
+<div class="member" id="ast-jaxgenerator-new">
+<pre class="sig">pub fn JaxGenerator::new() -&gt; Self</pre>
+<div class="doc"><p>Creates a composite <code>#jax.*</code> generator instance.</p></div>
+</div>
+</div>
 <div class="entry" id="ast-pytreegenerator" data-search="pytreegenerator pub struct pytreegenerator _unit : unit pytreegenerator::new pub fn pytreegenerator::new() -&gt; self creates a `#jax.pytree` generator instance.">
 <div class="entry-head"><span class="kind">struct</span><h3>PytreeGenerator</h3></div>
 <div class="doc"><p>Compile-time <code>#jax.pytree</code> generator emitting <code>impl Pytree for Struct</code>.</p></div>
@@ -1508,10 +1520,22 @@ shared `varref` ids are deduplicated into a single leaf slot so tied weights nev
 <div class="doc"><p>Creates a <code>#jax.pytree</code> generator instance.</p></div>
 </div>
 </div>
+<div class="entry" id="ast-statefulgenerator" data-search="statefulgenerator pub struct statefulgenerator _unit : unit statefulgenerator::new pub fn statefulgenerator::new() -&gt; self creates a `#jax.stateful` generator instance.">
+<div class="entry-head"><span class="kind">struct</span><h3>StatefulGenerator</h3></div>
+<div class="doc"><p>Compile-time <code>#jax.stateful</code> generator emitting <code>impl @tree.Stateful for Struct</code>.</p></div>
+<pre class="sig">pub struct StatefulGenerator</pre>
+<ul class="variants"><li>_unit : Unit</li></ul>
+<div class="member" id="ast-statefulgenerator-new">
+<pre class="sig">pub fn StatefulGenerator::new() -&gt; Self</pre>
+<div class="doc"><p>Creates a <code>#jax.stateful</code> generator instance.</p></div>
+</div>
+</div>
 <p class="readout-title" style="margin-top:24px">Implementations</p>
 <div class="entry" id="ast-pub-impl-gen-generator-for-fngenerator" data-search="pub impl @gen.generator for fngenerator"><div class="entry-head"><span class="kind">impl</span><h3>pub impl @gen.Generator for FnGenerator</h3></div><pre class="sig">pub impl @gen.Generator for FnGenerator</pre></div>
 <div class="entry" id="ast-pub-impl-gen-generator-for-gradgenerator" data-search="pub impl @gen.generator for gradgenerator"><div class="entry-head"><span class="kind">impl</span><h3>pub impl @gen.Generator for GradGenerator</h3></div><pre class="sig">pub impl @gen.Generator for GradGenerator</pre></div>
+<div class="entry" id="ast-pub-impl-gen-generator-for-jaxgenerator" data-search="pub impl @gen.generator for jaxgenerator"><div class="entry-head"><span class="kind">impl</span><h3>pub impl @gen.Generator for JaxGenerator</h3></div><pre class="sig">pub impl @gen.Generator for JaxGenerator</pre></div>
 <div class="entry" id="ast-pub-impl-gen-generator-for-pytreegenerator" data-search="pub impl @gen.generator for pytreegenerator"><div class="entry-head"><span class="kind">impl</span><h3>pub impl @gen.Generator for PytreeGenerator</h3></div><pre class="sig">pub impl @gen.Generator for PytreeGenerator</pre></div>
+<div class="entry" id="ast-pub-impl-gen-generator-for-statefulgenerator" data-search="pub impl @gen.generator for statefulgenerator"><div class="entry-head"><span class="kind">impl</span><h3>pub impl @gen.Generator for StatefulGenerator</h3></div><pre class="sig">pub impl @gen.Generator for StatefulGenerator</pre></div>
 </details>
 <details class="pkg" id="pkg-jit" open>
 <summary><h2>jit</h2><span class="count">39 items</span><span class="route">moonbitstack/moonjax/jit</span></summary>

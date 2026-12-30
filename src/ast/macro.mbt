@@ -260,3 +260,104 @@ pub impl @gen.Generator for GradGenerator with fn generate(_self, decls) {
   }
   @quote.join(parts)
 }
+
+///|
+/// Compile-time `#jax.stateful` generator emitting `impl @tree.Stateful for Struct`.
+pub struct StatefulGenerator {
+  _unit : Unit
+}
+
+///|
+/// Creates a `#jax.stateful` generator instance.
+pub fn StatefulGenerator::new() -> StatefulGenerator {
+  { _unit: (), }
+}
+
+///|
+pub impl @gen.Generator for StatefulGenerator with fn name(_self) {
+  "jax.stateful"
+}
+
+///|
+pub impl @gen.Generator for StatefulGenerator with fn generate(_self, decls) {
+  let parts : Array[@quote.Code] = []
+  for d in decls {
+    match d {
+      Struct(name~, fields~, attrs~, ..) =>
+        if @attr.find(attrs, "jax.stateful") is Some(_) {
+          let push_lines : Array[String] = []
+          let field_inits : Array[String] = []
+          for i = 0; i < fields.length(); i = i + 1 {
+            let f = fields[i]
+            push_lines.push("  out.push((\"\{f.name}\", self.\{f.name}))")
+            field_inits.push("\{f.name}: refs[\{i}].1")
+          }
+          let body_refs = push_lines.join("\n")
+          let inits_str = field_inits.join(", ")
+          let count = "\{fields.length()}"
+          let code =
+            #|///|
+            #|pub impl @tree.Stateful for __NAME__ with fn state_refs(self) {
+            #|  let out : Array[(String, @tree.VarRef[@spec.Tensor])] = []
+            #|__REFS__
+            #|  out
+            #|}
+            #|
+            #|///|
+            #|pub impl @tree.Stateful for __NAME__ with fn from_state_refs(refs) {
+            #|  if refs.length() != __COUNT__ {
+            #|    raise @spec.InvalidArgument("expected __COUNT__ state refs for __NAME__")
+            #|  }
+            #|  { __INITS__ }
+            #|}
+          let rendered = code
+            .replace_all(old="__NAME__", new=name)
+            .replace_all(old="__REFS__", new=body_refs)
+            .replace_all(old="__COUNT__", new=count)
+            .replace_all(old="__INITS__", new=inits_str)
+          parts.push(@quote.items(rendered[:]).render())
+        }
+      _ => ()
+    }
+  }
+  @quote.join(parts)
+}
+
+///|
+/// Composite `#jax.*` generator running pytree, stateful, fn, and grad passes in order.
+pub struct JaxGenerator {
+  _unit : Unit
+}
+
+///|
+/// Creates a composite `#jax.*` generator instance.
+pub fn JaxGenerator::new() -> JaxGenerator {
+  { _unit: (), }
+}
+
+///|
+pub impl @gen.Generator for JaxGenerator with fn name(_self) {
+  "jax"
+}
+
+///|
+pub impl @gen.Generator for JaxGenerator with fn generate(_self, decls) {
+  let parts : Array[@quote.Code] = []
+  let p = @gen.Generator::generate(PytreeGenerator::new(), decls)
+  if p.to_string().trim().length() > 0 {
+    parts.push(p)
+  }
+  let s = @gen.Generator::generate(StatefulGenerator::new(), decls)
+  if s.to_string().trim().length() > 0 {
+    parts.push(s)
+  }
+  let f = @gen.Generator::generate(FnGenerator::new(), decls)
+  if f.to_string().trim().length() > 0 {
+    parts.push(f)
+  }
+  let g = @gen.Generator::generate(GradGenerator::new(), decls)
+  if g.to_string().trim().length() > 0 {
+    parts.push(g)
+  }
+  @quote.join(parts)
+}

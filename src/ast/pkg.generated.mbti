@@ -23,11 +23,23 @@ pub struct GradGenerator {
 pub fn GradGenerator::new() -> Self
 pub impl @gen.Generator for GradGenerator
 
+pub struct JaxGenerator {
+  _unit : Unit
+}
+pub fn JaxGenerator::new() -> Self
+pub impl @gen.Generator for JaxGenerator
+
 pub struct PytreeGenerator {
   _unit : Unit
 }
 pub fn PytreeGenerator::new() -> Self
 pub impl @gen.Generator for PytreeGenerator
+
+pub struct StatefulGenerator {
+  _unit : Unit
+}
+pub fn StatefulGenerator::new() -> Self
+pub impl @gen.Generator for StatefulGenerator
 
 // Type aliases
 
