@@ -14,13 +14,21 @@ pub fn gather_scatter_index_in_bounds(Int32, Int32) -> Bool
 
 pub fn graph_split_dedup_le_refs(Int32, Int32) -> Bool
 
+pub fn named_sharding_volume_preserved(Int32, Int32, Int32, Int32) -> Bool
+
 pub fn part_spec_divides_world(Int32, Int32, Int32) -> Bool
 
 pub fn reindex_tile_in_bounds(Int32, Int32, Int32) -> Bool
 
+pub fn revolve_slot_bound(Int32, Int32) -> Bool
+
+pub fn scaler_clamp_bounds(Int32, Int32, Int32) -> Int32
+
 pub fn sharding_partition_bound(Int32, Int32) -> Int32
 
 pub fn sym_dim_bound_monotone(Int32, Int32, Int32, Int32) -> Bool
+
+pub fn threefry_split_disjoint(Int32, Int32, Int32, Int32) -> Bool
 
 pub fn trace_level_monotone(Int32, Int32) -> Bool
 

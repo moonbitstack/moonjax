@@ -28,6 +28,25 @@ pub fn PartSpec::replicated() -> PartSpec {
 }
 
 ///|
+/// Pairs a logical multi-axis `DeviceMesh` with a `PartSpec` (`jax.sharding.NamedSharding`).
+pub struct NamedSharding {
+  mesh : DeviceMesh
+  spec : PartSpec
+}
+
+///|
+/// Constructs a `NamedSharding` descriptor over `mesh` and `spec`.
+pub fn NamedSharding::new(mesh : DeviceMesh, spec : PartSpec) -> NamedSharding {
+  { mesh, spec, }
+}
+
+///|
+/// Returns the logical shard count implied by a `NamedSharding` mesh.
+pub fn NamedSharding::world_size(self : NamedSharding) -> Int32 {
+  self.mesh.size()
+}
+
+///|
 /// Logical multi-device mesh hosting backend execution slots and optional axis names.
 pub struct DeviceMesh {
   devices : Array[&@backend.Backend]

@@ -13,7 +13,8 @@ pub fn associative_scan((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec
 
 pub fn autocast_dtype(is_reduction? : Bool, fallback? : @spec.DType) -> @spec.DType
 
-pub fn checkify(checks? : Array[CheckKind], () -> @spec.Tensor raise @spec.Refused) -> (@spec.Tensor?, CheckError?)
+#callsite(autofill(loc))
+pub fn checkify(checks? : Array[CheckKind], () -> @spec.Tensor raise @spec.Refused, loc~ : SourceLoc) -> (@spec.Tensor?, CheckError?)
 
 pub fn checkpoint((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : CheckpointPolicy) -> @spec.Tensor raise @spec.Refused
 
@@ -37,6 +38,8 @@ pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T)
 
 pub fn grad_state((Array[(String, @tree.VarRef[@spec.Tensor])]) -> @spec.Tensor raise @spec.Refused, Array[(String, @tree.VarRef[@spec.Tensor])], wrt? : @tree.TreeFilter) -> @tree.GraphState raise @spec.Refused
 
+pub fn[M : @tree.Stateful] grad_stateful((M) -> @spec.Tensor raise @spec.Refused, M, wrt? : @tree.TreeFilter) -> @tree.GraphState raise @spec.Refused
+
 pub fn hessian((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn hvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
@@ -53,6 +56,8 @@ pub fn jet((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, Arr
 
 pub fn jvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
 
+pub fn[In : @spec.Pytree, Out : @spec.Pytree] jvp_pytree((In) -> Out raise @spec.Refused, In, In) -> (Out, Out) raise @spec.Refused
+
 pub fn linearize((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
 
 pub fn make_jaxpr((Array[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.ShapedArray]) -> @ir.Jaxpr raise @spec.Refused
@@ -61,7 +66,11 @@ pub fn[R] no_grad(() -> R raise @spec.Refused) -> R raise @spec.Refused
 
 pub fn remat((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn remat_binomial(Array[(@spec.Tensor) -> @spec.Tensor raise @spec.Refused], @spec.Tensor, memory_budget? : Int32) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, Int32) raise @spec.Refused
+
 pub fn remat_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn revolve_beta(Int32, Int32) -> Int32
 
 pub fn scan((@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
 
@@ -77,7 +86,11 @@ pub fn[A] value_and_grad_aux((@spec.Tensor) -> (@spec.Tensor, A) raise @spec.Ref
 
 pub fn value_and_grad_state((Array[(String, @tree.VarRef[@spec.Tensor])]) -> @spec.Tensor raise @spec.Refused, Array[(String, @tree.VarRef[@spec.Tensor])], wrt? : @tree.TreeFilter) -> (@spec.Tensor, @tree.GraphState) raise @spec.Refused
 
+pub fn[M : @tree.Stateful] value_and_grad_stateful((M) -> @spec.Tensor raise @spec.Refused, M, wrt? : @tree.TreeFilter) -> (@spec.Tensor, @tree.GraphState) raise @spec.Refused
+
 pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn[In : @spec.Pytree, Out : @spec.Pytree] vjp_pytree((In) -> Out raise @spec.Refused, In) -> (Out, (Out) -> In raise @spec.Refused) raise @spec.Refused
 
 pub fn vmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -106,6 +119,7 @@ pub(all) struct AutocastPolicy {
 pub(all) struct CheckError {
   kind : CheckKind
   message : String
+  loc : String
 }
 
 #derive(Eq, @debug.Debug)

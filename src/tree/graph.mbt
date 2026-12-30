@@ -6,11 +6,12 @@ let next_var_id : Ref[Int32] = { val: 1, }
 
 ///|
 /// Stateful reference-tracked variable slot (Flax NNX `Variable` equivalent).
-/// Two slots holding the same `id` represent a shared/tied parameter reference.
+/// Two slots created via `share()` point to the exact same `id` and backing `Ref[T]` cell,
+/// so eager in-place `set()` is immediately visible across all tied aliases.
 pub struct VarRef[T] {
   id : Int32
   tag : String
-  mut value : T
+  cell : Ref[T]
 }
 
 ///|
@@ -18,25 +19,34 @@ pub struct VarRef[T] {
 pub fn[T] VarRef::new(value : T, tag~ : String = "param") -> VarRef[T] {
   let id = next_var_id.val
   next_var_id.val = id + 1
-  { id, tag, value, }
+  { id, tag, cell: { val: value, }, }
 }
 
 ///|
-/// Creates an alias pointing to the same underlying reference slot `id` (tied weights).
+/// Creates an alias pointing to the exact same underlying reference `id` and `Ref[T]` cell.
 pub fn[T] VarRef::share(self : VarRef[T]) -> VarRef[T] {
-  { id: self.id, tag: self.tag, value: self.value, }
+  { id: self.id, tag: self.tag, cell: self.cell, }
 }
 
 ///|
 /// Returns the current value stored in this variable reference.
 pub fn[T] VarRef::get(self : VarRef[T]) -> T {
-  self.value
+  self.cell.val
 }
 
 ///|
-/// Mutates the value stored in this variable reference in place.
+/// Mutates the value stored in this variable reference in place across all tied aliases.
 pub fn[T] VarRef::set(self : VarRef[T], v : T) -> Unit {
-  self.value = v
+  self.cell.val = v
+}
+
+///|
+/// Open contract for strongly-typed stateful modules (Flax NNX `Module` equivalent).
+/// Enables `split_stateful`, `merge_stateful`, `grad_stateful`, and `jit_stateful` without
+/// manual flat `(String, VarRef[Tensor])` boilerplate.
+pub(open) trait Stateful {
+  fn state_refs(Self) -> Array[(String, VarRef[@spec.Tensor])]
+  fn from_state_refs(Array[(String, VarRef[@spec.Tensor])]) -> Self raise @spec.Refused
 }
 
 ///|
@@ -90,7 +100,7 @@ pub fn split(
         seen[vr.id] = slot
         unique_ids.push(vr.id)
         unique_tags.push(vr.tag)
-        values.push(vr.value)
+        values.push(vr.cell.val)
         slot_of_path.push(slot)
       }
     }
@@ -102,8 +112,14 @@ pub fn split(
 }
 
 ///|
+/// Splits any `Stateful` module into `(GraphDef, GraphState)`.
+pub fn[M : Stateful] split_stateful(m : M) -> (GraphDef, GraphState) {
+  split(m.state_refs())
+}
+
+///|
 /// Reconstructs `(path, VarRef[Tensor])` bindings from `(GraphDef, GraphState)`,
-/// ensuring aliased paths share the exact same `VarRef` instance and reference ID.
+/// ensuring aliased paths share the exact same `VarRef` backing `Ref` cell and reference ID.
 pub fn merge(
   def : GraphDef,
   state : GraphState,
@@ -116,13 +132,22 @@ pub fn merge(
   let slots : Array[VarRef[@spec.Tensor]] = []
   for i = 0; i < def.unique_ids.length(); i = i + 1 {
     let tag = if i < state.tags.length() { state.tags[i] } else { "param" }
-    slots.push({ id: def.unique_ids[i], tag, value: state.values[i], })
+    slots.push({ id: def.unique_ids[i], tag, cell: { val: state.values[i], }, })
   }
   let out : Array[(String, VarRef[@spec.Tensor])] = []
   for i = 0; i < def.paths.length(); i = i + 1 {
     out.push((def.paths[i], slots[def.slot_of_path[i]]))
   }
   out
+}
+
+///|
+/// Reconstructs a `Stateful` module from `(GraphDef, GraphState)`.
+pub fn[M : Stateful] merge_stateful(
+  def : GraphDef,
+  state : GraphState,
+) -> M raise @spec.Refused {
+  M::from_state_refs(merge(def, state))
 }
 
 ///|
@@ -144,6 +169,15 @@ pub fn update(
         )
     }
   }
+}
+
+///|
+/// Updates a `Stateful` module in place from a transformed `GraphState`.
+pub fn[M : Stateful] update_stateful(
+  m : M,
+  state : GraphState,
+) -> Unit raise @spec.Refused {
+  update(m.state_refs(), state)
 }
 
 ///|

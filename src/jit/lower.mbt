@@ -11,14 +11,7 @@ fn ndarray_to_ggml_f32(
   for v in ds {
     fs.push(Float::from_double(v))
   }
-  let sh = nd.shape()
-  let ne : Array[Int32] = if sh.length() == 0 {
-    [1]
-  } else if sh.length() == 2 {
-    [sh[1], sh[0]]
-  } else {
-    sh
-  }
+  let ne = @spec.to_ggml_shape(nd.shape()[:])
   @tensor.Tensor::from_f32(ne~, data=fs, name~) catch {
     err => raise @spec.ShapeMismatch("\{err}")
   }
@@ -71,8 +64,10 @@ fn lower_jaxpr_to_ggml(
     for d in ne {
       n = n * d
     }
-    let data = Array::make(n, Float::from_double(x))
-    let gt = @tensor.Tensor::from_f32(ne~, data~) catch {
+    let gt = @tensor.Tensor::from_f32(
+      ne~,
+      data=Array::make(n, Float::from_double(x)),
+    ) catch {
       err => raise @spec.ShapeMismatch("\{err}")
     }
     ctx.input(gt) catch {
@@ -274,34 +269,6 @@ pub fn CompiledFn::stats(self : CompiledFn) -> JitStats {
     cache_hits: self.cache_hits,
     retrace_warnings: self.retrace_warnings,
     used_ggml: self.last_used_ggml,
-  }
-}
-
-///|
-/// Exports the most recently compiled `Jaxpr` as deterministic JSON for offline runtime handoff.
-pub fn CompiledFn::to_ir_json(self : CompiledFn) -> String raise @spec.Refused {
-  match self.last_jaxpr {
-    Some(j) => j.to_json()
-    None => raise @spec.InvalidArgument("CompiledFn has not been traced yet")
-  }
-}
-
-///|
-/// Lowers the most recently compiled `Jaxpr` directly into a standalone `moonggml.Graph`.
-pub fn CompiledFn::to_ggml_graph(
-  self : CompiledFn,
-  example_args : ArrayView[@spec.Tensor],
-) -> @graph.Graph? raise @spec.Refused {
-  let jaxpr = match self.last_jaxpr {
-    Some(j) => j
-    None => {
-      let _ = self.call(example_args)
-      self.last_jaxpr.unwrap()
-    }
-  }
-  match lower_jaxpr_to_ggml(jaxpr, example_args, self.donate_argnums) {
-    Some((g, _, _)) => Some(g)
-    None => None
   }
 }
 

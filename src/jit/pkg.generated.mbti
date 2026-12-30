@@ -51,6 +51,7 @@ pub fn CompiledFn::compile_count(Self) -> Int32
 pub fn CompiledFn::stats(Self) -> JitStats
 pub fn CompiledFn::to_ggml_graph(Self, ArrayView[@spec.Tensor]) -> @graph.Graph? raise @spec.Refused
 pub fn CompiledFn::to_ir_json(Self) -> String raise @spec.Refused
+pub fn CompiledFn::to_tile_plans(Self) -> Array[@ir.TilePlan] raise @spec.Refused
 pub fn CompiledFn::used_ggml(Self) -> Bool
 
 pub struct CompiledStateFn {
@@ -93,6 +94,13 @@ pub(all) struct JitStats {
   retrace_warnings : Int32
   used_ggml : Bool
 }
+
+pub struct NamedSharding {
+  mesh : DeviceMesh
+  spec : PartSpec
+}
+pub fn NamedSharding::new(DeviceMesh, PartSpec) -> Self
+pub fn NamedSharding::world_size(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OnRetrace {

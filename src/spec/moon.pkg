@@ -2,7 +2,9 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/math",
   "moonbitstack/moonnum",
+  "moonbitstack/moonnum/fp",
   "moonbitstack/moonvec",
   "moonbitstack/moonvec/fft",
   "moonbitstack/moonvec/linalg",
+  "moonbitstack/moonward",
 }

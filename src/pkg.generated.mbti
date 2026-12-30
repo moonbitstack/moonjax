@@ -5,15 +5,27 @@ import {
   "moonbitstack/moonjax/ast",
   "moonbitstack/moonjax/ir",
   "moonbitstack/moonjax/jit",
+  "moonbitstack/moonjax/opt",
   "moonbitstack/moonjax/spec",
   "moonbitstack/moonjax/trace",
   "moonbitstack/moonjax/tree",
+  "moonbitstack/moontile/kernel",
 }
 
 // Values
 pub fn acosh(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn adam(lr~ : Double, b1? : Double, b2? : Double, eps? : Double) -> @opt.Adam
+
+pub fn adamw(lr~ : Double, weight_decay? : Double, b1? : Double, b2? : Double, eps? : Double) -> @opt.Chain
+
+pub fn add_decayed_weights(Double) -> @opt.WeightDecay
+
+pub fn[P : @spec.Pytree] all_finite(P) -> Bool raise @spec.Refused
+
 pub fn all_gather(Array[@spec.Tensor], axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn[P : @spec.Pytree] apply_updates(P, P) -> P raise @spec.Refused
 
 pub fn argmax(@spec.Tensor, axis? : Int32) -> Array[Int32] raise @spec.Refused
 
@@ -43,7 +55,10 @@ pub fn cabs(@spec.Tensor, eps? : Double) -> @spec.Tensor raise @spec.Refused
 
 pub fn cdist(@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
-pub fn checkify(checks? : Array[@trace.CheckKind], () -> @spec.Tensor raise @spec.Refused) -> (@spec.Tensor?, @trace.CheckError?)
+pub fn chain(Array[&@opt.GradTransform]) -> @opt.Chain
+
+#callsite(autofill(loc))
+pub fn checkify(checks? : Array[@trace.CheckKind], () -> @spec.Tensor raise @spec.Refused, loc~ : SourceLoc) -> (@spec.Tensor?, @trace.CheckError?)
 
 pub fn checkpoint((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, policy? : @trace.CheckpointPolicy) -> @spec.Tensor raise @spec.Refused
 
@@ -54,6 +69,8 @@ pub fn cholesky(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 pub fn chunk(@spec.Tensor, chunks~ : Int32, axis? : Int32) -> Array[@spec.Tensor] raise @spec.Refused
 
 pub fn clamp(@spec.Tensor, lo~ : Double, hi~ : Double) -> @spec.Tensor raise @spec.Refused
+
+pub fn clip_by_global_norm(Double) -> @opt.ClipNorm
 
 pub fn combine(Array[(@tree.KeyPath, String, @spec.Tensor)], Array[(@tree.KeyPath, String, @spec.Tensor)]) -> Array[(@tree.KeyPath, String, @spec.Tensor)]
 
@@ -82,6 +99,8 @@ pub fn custom_jvp((Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused, (Ar
 pub fn custom_root((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor, (@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, tol? : Double, max_iter? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn custom_vjp((Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused, (Array[@spec.Tensor], @spec.Tensor) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused
+
+pub fn[R : @spec.Pytree] custom_vjp_tree((Array[@spec.Tensor]) -> (@spec.Tensor, R) raise @spec.Refused, (R, @spec.Tensor) -> Array[@spec.Tensor] raise @spec.Refused, Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused
 
 pub fn diag(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -113,6 +132,8 @@ pub fn fori_loop(Int32, Int32, (Int32, @spec.Tensor) -> @spec.Tensor raise @spec
 
 pub fn gather(@spec.Tensor, Array[Int32], axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn gather_nd(@spec.Tensor, Array[Array[Int32]]) -> @spec.Tensor raise @spec.Refused
+
 pub fn gelu(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
@@ -120,6 +141,8 @@ pub fn grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) ->
 pub fn[T : @spec.Pytree] grad_pytree((T) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
 
 pub fn grad_state((Array[(String, @tree.VarRef[@spec.Tensor])]) -> @spec.Tensor raise @spec.Refused, Array[(String, @tree.VarRef[@spec.Tensor])], wrt? : @tree.TreeFilter) -> @tree.GraphState raise @spec.Refused
+
+pub fn[M : @tree.Stateful] grad_stateful((M) -> @spec.Tensor raise @spec.Refused, M, wrt? : @tree.TreeFilter) -> @tree.GraphState raise @spec.Refused
 
 pub fn grid_sample(@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -135,6 +158,8 @@ pub fn irfft(@spec.Tensor, n~ : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn irfft2(@spec.Tensor, cols~ : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn is_lazy_fusion() -> Bool
+
 pub fn is_no_grad() -> Bool
 
 pub fn jacfwd((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
@@ -149,6 +174,8 @@ pub fn jit_state(Array[(String, @tree.VarRef[@spec.Tensor])], (Array[@spec.Tenso
 
 pub fn jvp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
 
+pub fn[In : @spec.Pytree, Out : @spec.Pytree] jvp_pytree((In) -> Out raise @spec.Refused, In, In) -> (Out, Out) raise @spec.Refused
+
 pub fn l2_norm(@spec.Tensor, axis? : Int32, eps? : Double) -> @spec.Tensor raise @spec.Refused
 
 pub fn lgamma(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
@@ -157,11 +184,21 @@ pub fn linearize((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tenso
 
 pub fn linearize_ir(@ir.Jaxpr) -> @ir.LinearizedIr
 
+pub fn[Out] linen_apply(@tree.FrozenVars, (@tree.Scope) -> Out raise @spec.Refused) -> (Out, @tree.FrozenVars) raise @spec.Refused
+
+pub fn linen_init((@tree.Scope) -> Unit raise @spec.Refused) -> @tree.FrozenVars raise @spec.Refused
+
+pub fn linen_to_nnx(@tree.FrozenVars) -> Array[(String, @tree.VarRef[@spec.Tensor])]
+
+pub fn lion(lr~ : Double, b1? : Double, b2? : Double) -> @opt.Lion
+
 pub fn log1p(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn logsumexp(@spec.Tensor, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn logsumexp_pair(@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn lower_meta_kernels(@ir.Jaxpr, block? : Int32) -> Array[@kernel.KernelSpec]
 
 pub fn lower_meta_tile(@ir.Jaxpr) -> Array[@ir.TilePlan]
 
@@ -173,15 +210,23 @@ pub fn masked_fill(@spec.Tensor, @spec.Tensor, Double) -> @spec.Tensor raise @sp
 
 pub fn max_axis(@spec.Tensor, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn mean_axes(@spec.Tensor, ArrayView[Int32], keepdims? : Bool) -> @spec.Tensor raise @spec.Refused
+
+pub fn[M : @tree.Stateful] merge_stateful(@tree.GraphDef, @tree.GraphState) -> M raise @spec.Refused
+
 pub fn meshgrid(@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
 
 pub fn min_axis(@spec.Tensor, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn nan_to_num(@spec.Tensor, nan? : Double, posinf? : Double, neginf? : Double) -> @spec.Tensor raise @spec.Refused
 
+pub fn nnx_to_linen(Array[(String, @tree.VarRef[@spec.Tensor])]) -> @tree.FrozenVars
+
 pub fn[R] no_grad(() -> R raise @spec.Refused) -> R raise @spec.Refused
 
 pub fn pad(@spec.Tensor, before~ : Int32, after~ : Int32, axis? : Int32, value? : Double) -> @spec.Tensor raise @spec.Refused
+
+pub fn pad_mode(@spec.Tensor, before~ : Int32, after~ : Int32, mode? : @spec.PadMode, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn partition(Array[(@tree.KeyPath, String, @spec.Tensor)], @tree.TreeFilter) -> (Array[(@tree.KeyPath, String, @spec.Tensor)], Array[(@tree.KeyPath, String, @spec.Tensor)])
 
@@ -211,9 +256,13 @@ pub fn reindex_reduce(@spec.Tensor, Array[Int32], (Array[Int32]) -> Array[Int32]
 
 pub fn remat((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn remat_binomial(Array[(@spec.Tensor) -> @spec.Tensor raise @spec.Refused], @spec.Tensor, memory_budget? : Int32) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, Int32) raise @spec.Refused
+
 pub fn remat_vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
 
 pub fn repeat(@spec.Tensor, repeats~ : Int32, axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn revolve_beta(Int32, Int32) -> Int32
 
 pub fn rfft(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -223,6 +272,8 @@ pub fn roll(@spec.Tensor, shift~ : Int32, axis? : Int32) -> @spec.Tensor raise @
 
 pub fn rsqrt(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
+pub fn scale(Double) -> @opt.Scale
+
 pub fn scan((@spec.Tensor, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor]) -> (@spec.Tensor, Array[@spec.Tensor]) raise @spec.Refused
 
 pub fn scan_ckpt((@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor, Array[@spec.Tensor], chunk? : Int32) -> (@spec.Tensor, Int32) raise @spec.Refused
@@ -231,9 +282,13 @@ pub fn[C, X, Y] scan_pytree((C, X) -> (C, Y) raise @spec.Refused, C, Array[X]) -
 
 pub fn scatter_add(@spec.Tensor, @spec.Tensor, Array[Int32], axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn scatter_nd(@spec.Tensor, Array[Array[Int32]], @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
 pub fn scatter_reduce(@spec.Tensor, @spec.Tensor, Array[Int32], mode? : @spec.ScatterMode, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn select(@spec.Tensor, @spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn sgd(lr~ : Double, momentum? : Double) -> @opt.Sgd
 
 pub fn shard_map((Array[@spec.Tensor]) -> @spec.Tensor raise @spec.Refused, Array[@spec.Tensor], mesh? : @jit.DeviceMesh, in_specs? : Array[@jit.PartSpec], out_spec? : @jit.PartSpec) -> @spec.Tensor raise @spec.Refused
 
@@ -242,6 +297,8 @@ pub fn sign(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 pub fn silu(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn sinh(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
+
+pub fn slice_step(@spec.Tensor, start~ : Int32, end? : Int32, step? : Int32, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn slogdet(@spec.Tensor) -> (Double, @spec.Tensor) raise @spec.Refused
 
@@ -255,11 +312,15 @@ pub fn sort_1d(@spec.Tensor, descending? : Bool) -> @spec.Tensor raise @spec.Ref
 
 pub fn split(@spec.Tensor, sections~ : Int32, axis? : Int32) -> Array[@spec.Tensor] raise @spec.Refused
 
+pub fn[M : @tree.Stateful] split_stateful(M) -> (@tree.GraphDef, @tree.GraphState)
+
 pub fn squeeze(@spec.Tensor, axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn stack(Array[@spec.Tensor], axis? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn std_axis(@spec.Tensor, axis? : Int32, ddof? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn sum_axes(@spec.Tensor, ArrayView[Int32], keepdims? : Bool) -> @spec.Tensor raise @spec.Refused
 
 pub fn svd(@spec.Tensor) -> (@spec.Tensor, @spec.Tensor, @spec.Tensor) raise @spec.Refused
 
@@ -272,6 +333,8 @@ pub fn take_along(@spec.Tensor, Array[Int32], axis? : Int32) -> @spec.Tensor rai
 pub fn tan(@spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
 pub fn tile(@spec.Tensor, reps~ : Int32, axis? : Int32) -> @spec.Tensor raise @spec.Refused
+
+pub fn to_ggml_shape(ArrayView[Int32]) -> Array[Int32]
 
 pub fn topk(@spec.Tensor, k~ : Int32) -> (@spec.Tensor, Array[Int32]) raise @spec.Refused
 
@@ -295,15 +358,23 @@ pub fn unfold(@spec.Tensor, window~ : Int32, stride? : Int32) -> @spec.Tensor ra
 
 pub fn unsqueeze(@spec.Tensor, axis~ : Int32) -> @spec.Tensor raise @spec.Refused
 
+pub fn[P : @spec.Pytree, T : @opt.GradTransform] update_pytree(T, P, @opt.OptState, params? : P) -> (P, @opt.OptState) raise @spec.Refused
+
+pub fn[M : @tree.Stateful] update_stateful(M, @tree.GraphState) -> Unit raise @spec.Refused
+
 pub fn value_and_grad((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, @spec.Tensor) raise @spec.Refused
 
 pub fn[A] value_and_grad_aux((@spec.Tensor) -> (@spec.Tensor, A) raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, A, @spec.Tensor) raise @spec.Refused
 
 pub fn value_and_grad_state((Array[(String, @tree.VarRef[@spec.Tensor])]) -> @spec.Tensor raise @spec.Refused, Array[(String, @tree.VarRef[@spec.Tensor])], wrt? : @tree.TreeFilter) -> (@spec.Tensor, @tree.GraphState) raise @spec.Refused
 
+pub fn[M : @tree.Stateful] value_and_grad_stateful((M) -> @spec.Tensor raise @spec.Refused, M, wrt? : @tree.TreeFilter) -> (@spec.Tensor, @tree.GraphState) raise @spec.Refused
+
 pub fn var_axis(@spec.Tensor, axis? : Int32, ddof? : Int32) -> @spec.Tensor raise @spec.Refused
 
 pub fn vjp((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused) raise @spec.Refused
+
+pub fn[In : @spec.Pytree, Out : @spec.Pytree] vjp_pytree((In) -> Out raise @spec.Refused, In) -> (Out, (Out) -> In raise @spec.Refused) raise @spec.Refused
 
 pub fn vmap((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, @spec.Tensor) -> @spec.Tensor raise @spec.Refused
 
@@ -319,6 +390,8 @@ pub fn while_loop((@spec.Tensor) -> Bool raise @spec.Refused, (@spec.Tensor) -> 
 
 pub fn[R] with_autocast(compute_dtype? : @spec.DType, accum_dtype? : @spec.DType, () -> R raise @spec.Refused) -> R raise @spec.Refused
 
+pub fn[T] with_lazy_fusion((@ir.LazyGraph) -> T raise @spec.Refused, config? : @ir.FusionConfig) -> T raise @spec.Refused
+
 pub fn[R] with_tape(persistent? : Bool, create_graph? : Bool, (@trace.Tape) -> R raise @spec.Refused) -> R raise @spec.Refused
 
 // Errors
@@ -326,17 +399,25 @@ pub fn[R] with_tape(persistent? : Bool, create_graph? : Bool, (@trace.Tape) -> R
 // Types and methods
 
 // Type aliases
+pub using @opt {type Adam}
+
+pub using @spec {type AffineIndex}
+
 pub using @ir {type Atom}
 
 pub using @trace {type AutocastPolicy}
 
 pub using @ir {type BinaryOp}
 
+pub using @opt {type Chain}
+
 pub using @trace {type CheckError}
 
 pub using @trace {type CheckKind}
 
 pub using @trace {type CheckpointPolicy}
+
+pub using @opt {type ClipNorm}
 
 pub using @ir {type CollectiveOp}
 
@@ -358,7 +439,13 @@ pub using @ir {type ExprOp}
 
 pub using @ast {type FnGenerator}
 
+pub using @tree {type FrozenVars}
+
+pub using @ir {type FusionConfig}
+
 pub using @ast {type GradGenerator}
+
+pub using @opt {type GradScaler}
 
 pub using @tree {type GraphDef}
 
@@ -376,13 +463,23 @@ pub using @tree {type KeyEntry}
 
 pub using @tree {type KeyPath}
 
+pub using @ir {type LazyGraph}
+
 pub using @ir {type LinalgOp}
 
 pub using @ir {type LinearizedIr}
 
+pub using @opt {type Lion}
+
 pub using @ir {type MetaPrim}
 
+pub using @jit {type NamedSharding}
+
 pub using @jit {type OnRetrace}
+
+pub using @opt {type OptState}
+
+pub using @spec {type PadMode}
 
 pub using @jit {type PartSpec}
 
@@ -400,7 +497,17 @@ pub using @spec {type Refused}
 
 pub using @ir {type ReindexOp}
 
+pub using @opt {type Scale}
+
+pub using @opt {type ScalerConfig}
+
+pub using @opt {type ScalerState}
+
 pub using @spec {type ScatterMode}
+
+pub using @tree {type Scope}
+
+pub using @opt {type Sgd}
 
 pub using @spec {type ShapedArray}
 
@@ -428,11 +535,17 @@ pub using @ir {type Var}
 
 pub using @tree {type VarRef}
 
+pub using @opt {type WeightDecay}
+
 pub using @spec {type WindowKind}
+
+pub using @opt {trait GradTransform}
 
 pub using @spec {trait PrimitiveRule}
 
 pub using @spec {trait Pytree}
+
+pub using @tree {trait Stateful}
 
 pub using @spec {trait TraceHandler}
 

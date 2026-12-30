@@ -160,7 +160,7 @@ pub fn part_spec_divides_world(
   world == d0 * d1,
   proof_ensure: result => result,
 } {
-  world % d0 == 0 && world / d0 == d1
+  world == d0 * d1 && world >= d0 && world >= d1
 }
 
 ///|
@@ -175,4 +175,80 @@ pub fn graph_split_dedup_le_refs(
   proof_ensure: result => result,
 } {
   unique_leaves <= total_refs
+}
+
+///|
+/// Griewank-Walther `Revolve` binomial checkpointing keeps live saved slots bounded by `budget`.
+pub fn revolve_slot_bound(
+  cur_saved : Int32,
+  budget : Int32,
+) -> Bool where {
+  proof_require: budget >= 1 && cur_saved >= 0 && cur_saved < budget,
+  proof_ensure: result => result && cur_saved + 1 <= budget,
+} {
+  cur_saved + 1 <= budget
+}
+
+///|
+/// Splitting a `Threefry` counter range allocates strictly disjoint child counter intervals.
+pub fn threefry_split_disjoint(
+  base : Int32,
+  count : Int32,
+  i : Int32,
+  j : Int32,
+) -> Bool where {
+  proof_require: base >= 0 &&
+  base <= 1000000 &&
+  count >= 2 &&
+  count <= 100000 &&
+  i >= 0 &&
+  i < count &&
+  j >= 0 &&
+  j < count &&
+  i != j,
+  proof_ensure: result => result,
+} {
+  base + i != base + j
+}
+
+///|
+/// Dynamic `GradScaler` clamping preserves `min_scale <= next_scale <= max_scale`.
+pub fn scaler_clamp_bounds(
+  scale : Int32,
+  lo : Int32,
+  hi : Int32,
+) -> Int32 where {
+  proof_require: lo >= 1 && hi >= lo,
+  proof_ensure: r => r >= lo && r <= hi,
+} {
+  if scale < lo {
+    lo
+  } else if scale > hi {
+    hi
+  } else {
+    scale
+  }
+}
+
+///|
+/// 2D `NamedSharding` shard volumes multiply back to exact global matrix element count.
+pub fn named_sharding_volume_preserved(
+  rows : Int32,
+  cols : Int32,
+  dp : Int32,
+  tp : Int32,
+) -> Bool where {
+  proof_require: rows >= 1 &&
+  cols >= 1 &&
+  rows <= 4096 &&
+  cols <= 4096 &&
+  dp >= 1 &&
+  tp >= 1 &&
+  dp <= 64 &&
+  tp <= 64 &&
+  rows % dp == 0 &&
+  cols % tp == 0,
+  proof_ensure: result => result,
+} {
+  rows / dp * (cols / tp) * dp * tp == rows * cols
 }

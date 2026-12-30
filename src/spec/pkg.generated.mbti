@@ -3,7 +3,9 @@ package "moonbitstack/moonjax/spec"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonnum/fp",
   "moonbitstack/moonvec",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -63,6 +65,8 @@ pub fn custom_jvp((Array[Tensor]) -> Tensor raise Refused, (Array[Tensor], Array
 
 pub fn custom_vjp((Array[Tensor]) -> (Tensor, Array[Tensor]) raise Refused, (Array[Tensor], Tensor) -> Array[Tensor] raise Refused, Array[Tensor]) -> Tensor raise Refused
 
+pub fn[R : Pytree] custom_vjp_tree((Array[Tensor]) -> (Tensor, R) raise Refused, (R, Tensor) -> Array[Tensor] raise Refused, Array[Tensor]) -> Tensor raise Refused
+
 pub fn diag(Tensor) -> Tensor raise Refused
 
 pub fn digamma(Tensor) -> Tensor raise Refused
@@ -94,6 +98,8 @@ pub fn expm1(Tensor) -> Tensor raise Refused
 pub fn flip(Tensor, axis? : Int32) -> Tensor raise Refused
 
 pub fn gather(Tensor, Array[Int32], axis? : Int32) -> Tensor raise Refused
+
+pub fn gather_nd(Tensor, Array[Array[Int32]]) -> Tensor raise Refused
 
 pub fn gelu(Tensor) -> Tensor raise Refused
 
@@ -127,6 +133,8 @@ pub fn masked_fill(Tensor, Tensor, Double) -> Tensor raise Refused
 
 pub fn max_axis(Tensor, axis? : Int32) -> Tensor raise Refused
 
+pub fn mean_axes(Tensor, ArrayView[Int32], keepdims? : Bool) -> Tensor raise Refused
+
 pub fn meshgrid(Tensor, Tensor) -> (Tensor, Tensor) raise Refused
 
 pub fn min_axis(Tensor, axis? : Int32) -> Tensor raise Refused
@@ -134,6 +142,8 @@ pub fn min_axis(Tensor, axis? : Int32) -> Tensor raise Refused
 pub fn nan_to_num(Tensor, nan? : Double, posinf? : Double, neginf? : Double) -> Tensor raise Refused
 
 pub fn pad(Tensor, before~ : Int32, after~ : Int32, axis? : Int32, value? : Double) -> Tensor raise Refused
+
+pub fn pad_mode(Tensor, before~ : Int32, after~ : Int32, mode? : PadMode, axis? : Int32) -> Tensor raise Refused
 
 pub fn polar(Tensor, Tensor) -> Tensor raise Refused
 
@@ -165,6 +175,8 @@ pub fn rsqrt(Tensor) -> Tensor raise Refused
 
 pub fn scatter_add(Tensor, Tensor, Array[Int32], axis? : Int32) -> Tensor raise Refused
 
+pub fn scatter_nd(Tensor, Array[Array[Int32]], Tensor) -> Tensor raise Refused
+
 pub fn scatter_reduce(Tensor, Tensor, Array[Int32], mode? : ScatterMode, axis? : Int32) -> Tensor raise Refused
 
 pub fn select(Tensor, Tensor, Tensor) -> Tensor raise Refused
@@ -174,6 +186,8 @@ pub fn sign(Tensor) -> Tensor raise Refused
 pub fn silu(Tensor) -> Tensor raise Refused
 
 pub fn sinh(Tensor) -> Tensor raise Refused
+
+pub fn slice_step(Tensor, start~ : Int32, end? : Int32, step? : Int32, axis? : Int32) -> Tensor raise Refused
 
 pub fn slogdet(Tensor) -> (Double, Tensor) raise Refused
 
@@ -193,6 +207,8 @@ pub fn stack(Array[Tensor], axis? : Int32) -> Tensor raise Refused
 
 pub fn std_axis(Tensor, axis? : Int32, ddof? : Int32) -> Tensor raise Refused
 
+pub fn sum_axes(Tensor, ArrayView[Int32], keepdims? : Bool) -> Tensor raise Refused
+
 pub fn svd(Tensor) -> (Tensor, Tensor, Tensor) raise Refused
 
 pub fn svd_values(Tensor) -> Tensor raise Refused
@@ -202,6 +218,8 @@ pub fn take_along(Tensor, Array[Int32], axis? : Int32) -> Tensor raise Refused
 pub fn tan(Tensor) -> Tensor raise Refused
 
 pub fn tile(Tensor, reps~ : Int32, axis? : Int32) -> Tensor raise Refused
+
+pub fn to_ggml_shape(ArrayView[Int32]) -> Array[Int32]
 
 pub fn topk(Tensor, k~ : Int32) -> (Tensor, Array[Int32]) raise Refused
 
@@ -238,9 +256,19 @@ pub(all) suberror Refused {
   TraceEscape(String)
   InvalidArgument(String)
 }
+pub fn Refused::error_class(Self) -> @moonward.ErrorClass
 pub impl Show for Refused
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AffineIndex {
+  out_shape : Array[Int32]
+  coeffs : Array[Array[Int32]]
+  offsets : Array[Int32]
+}
+pub fn AffineIndex::eval(Self, ArrayView[Int32]) -> Array[Int32]
+
 pub struct CustomJvpEntry {
   fwd : (Array[Tensor]) -> Tensor raise Refused
   jvp_fn : (Array[Tensor], Array[Tensor]) -> (Tensor, Tensor) raise Refused
@@ -259,13 +287,26 @@ pub(all) enum DType {
   Bf16
   F8E4M3
   F8E5M2
+  MxFp8E4M3
+  MxFp8E5M2
+  MxFp6E3M2
+  MxFp4E2M1
   I32
   Bool
   C64
   C128
 }
 pub fn DType::from_vec(@moonvec.DType) -> Self
+pub fn DType::is_mx(Self) -> Bool
+pub fn DType::to_mx_format(Self) -> @fp.MxFormat?
 pub fn DType::to_vec(Self) -> @moonvec.DType
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PadMode {
+  Constant(Double)
+  Reflect
+  Edge
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum PrimOp {
@@ -371,6 +412,7 @@ pub fn Tensor::dtype(Self) -> DType
 pub fn Tensor::exp(Self) -> Self raise Refused
 pub fn Tensor::from_array(Array[Double], shape? : Array[Int32], dtype? : DType) -> Self raise Refused
 pub fn Tensor::from_layout(@moonvec.NDArray) -> Self
+pub fn Tensor::from_mx_block(@fp.MxBlock) -> Self raise Refused
 pub fn Tensor::item(Self) -> Double raise Refused
 pub fn Tensor::log(Self) -> Self raise Refused
 pub fn Tensor::matmul(Self, Self) -> Self raise Refused
@@ -394,6 +436,7 @@ pub fn Tensor::sum(Self, axis? : Int32) -> Self raise Refused
 pub fn Tensor::symbolic(Array[Int32], dtype? : DType) -> Self
 pub fn Tensor::tanh(Self) -> Self raise Refused
 pub fn Tensor::to_doubles(Self) -> Array[Double] raise Refused
+pub fn Tensor::to_mx_block(Self, format? : @fp.MxFormat) -> @fp.MxBlock raise Refused
 pub fn Tensor::to_ndarray(Self) -> @moonvec.NDArray raise Refused
 pub fn Tensor::transpose(Self, axes? : Array[Int32]) -> Self raise Refused
 pub fn Tensor::zeros(Array[Int32], dtype? : DType) -> Self raise Refused

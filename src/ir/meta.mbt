@@ -291,3 +291,66 @@ pub fn lower_meta_tile(jaxpr : Jaxpr) -> Array[TilePlan] {
   flush("elementwise_fused")
   plans
 }
+
+///|
+/// Lowers a `Jaxpr` into real executable `@kernel.KernelSpec` descriptors targeting `moontile`
+/// CPU SIMD / WebGPU backends.
+pub fn lower_meta_kernels(
+  jaxpr : Jaxpr,
+  block~ : Int32 = 128,
+) -> Array[@kernel.KernelSpec] {
+  let specs : Array[@kernel.KernelSpec] = []
+  let mut idx = 0
+  for eqn in jaxpr.eqns {
+    let n = if eqn.outputs.is_empty() {
+      1
+    } else {
+      let s = eqn.outputs[0].aval.size()
+      if s > 0 {
+        s
+      } else {
+        1
+      }
+    }
+    let name = "mjx_k\{idx}"
+    idx = idx + 1
+    match eqn.prim {
+      Unary(Relu) =>
+        specs.push(@kernel.elementwise_spec(name, @kernel.Relu, n, block~))
+      Binary(Add) =>
+        specs.push(@kernel.elementwise_spec(name, @kernel.Add, n, block~))
+      Binary(Sub) =>
+        specs.push(@kernel.elementwise_spec(name, @kernel.Sub, n, block~))
+      Binary(Mul) =>
+        specs.push(@kernel.elementwise_spec(name, @kernel.Mul, n, block~))
+      Binary(Div) =>
+        specs.push(@kernel.elementwise_spec(name, @kernel.Div, n, block~))
+      Linalg(MatMul) => {
+        let a_sh = eqn.inputs[0].aval().shape
+        let b_sh = eqn.inputs[1].aval().shape
+        if a_sh.length() == 2 && b_sh.length() == 2 {
+          specs.push(@kernel.gemm_spec(name, m=a_sh[0], n=b_sh[1], k=a_sh[1]))
+        }
+      }
+      Linalg(Conv2d(stride_h~, pad_h~, ..)) => {
+        let x_sh = eqn.inputs[0].aval().shape
+        let w_sh = eqn.inputs[1].aval().shape
+        if x_sh.length() == 4 && w_sh.length() == 4 {
+          specs.push(
+            @kernel.conv2d_spec(
+              name,
+              h=x_sh[2],
+              w=x_sh[3],
+              kh=w_sh[2],
+              kw=w_sh[3],
+              stride=stride_h,
+              pad=pad_h,
+            ),
+          )
+        }
+      }
+      _ => ()
+    }
+  }
+  specs
+}

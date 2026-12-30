@@ -94,8 +94,8 @@ def check_pages():
         fail("api.html: no filter field")
     if api.count('class="entry"') < 100:
         fail(f"api.html: only {api.count('class=\"entry\"')} entries; the reference looks truncated")
-    if api.count('<details class="pkg"') != 8:
-        fail("api.html: expected eight package sections")
+    if api.count('<details class="pkg"') != 9:
+        fail("api.html: expected nine package sections")
 
 
 def check_css():
@@ -184,7 +184,7 @@ def check_api_fresh():
     import gen_api  # noqa: E402
 
     expected_fields = {"moonjax": "src", "spec": "src/spec", "ir": "src/ir", "trace": "src/trace",
-                       "tree": "src/tree", "ast": "src/ast", "jit": "src/jit", "laws": "src/laws"}
+                       "tree": "src/tree", "ast": "src/ast", "jit": "src/jit", "opt": "src/opt", "laws": "src/laws"}
     for pkg, folder in expected_fields.items():
         for name in gen_api.declared_names(folder):
             if html.escape(name) not in before and html.escape(name.split("::")[-1]) not in before:

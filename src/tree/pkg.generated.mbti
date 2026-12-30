@@ -3,6 +3,7 @@ package "moonbitstack/moonjax/tree"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/ref",
   "moonbitstack/moonjax/spec",
 }
 
@@ -17,11 +18,21 @@ pub fn[T : @spec.Pytree] flatten_path(T) -> (Array[(KeyPath, @spec.Tensor)], @sp
 
 pub fn[T : @spec.Pytree] leaves(T) -> Array[@spec.Tensor]
 
+pub fn[Out] linen_apply(FrozenVars, (Scope) -> Out raise @spec.Refused) -> (Out, FrozenVars) raise @spec.Refused
+
+pub fn linen_init((Scope) -> Unit raise @spec.Refused) -> FrozenVars raise @spec.Refused
+
+pub fn linen_to_nnx(FrozenVars) -> Array[(String, VarRef[@spec.Tensor])]
+
 pub fn[T : @spec.Pytree] map((@spec.Tensor) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
 
 pub fn[T : @spec.Pytree] map_path((KeyPath, @spec.Tensor) -> @spec.Tensor raise @spec.Refused, T) -> T raise @spec.Refused
 
 pub fn merge(GraphDef, GraphState) -> Array[(String, VarRef[@spec.Tensor])] raise @spec.Refused
+
+pub fn[M : Stateful] merge_stateful(GraphDef, GraphState) -> M raise @spec.Refused
+
+pub fn nnx_to_linen(Array[(String, VarRef[@spec.Tensor])]) -> FrozenVars
 
 pub fn partition(Array[(KeyPath, String, @spec.Tensor)], TreeFilter) -> (Array[(KeyPath, String, @spec.Tensor)], Array[(KeyPath, String, @spec.Tensor)])
 
@@ -29,13 +40,26 @@ pub fn[T : @spec.Pytree, A] reduce(T, init~ : A, (A, @spec.Tensor) -> A) -> A
 
 pub fn split(Array[(String, VarRef[@spec.Tensor])]) -> (GraphDef, GraphState)
 
+pub fn[M : Stateful] split_stateful(M) -> (GraphDef, GraphState)
+
 pub fn[T : @spec.Pytree] unflatten(@spec.TreeDef, ArrayView[@spec.Tensor]) -> T raise @spec.Refused
 
 pub fn update(Array[(String, VarRef[@spec.Tensor])], GraphState) -> Unit raise @spec.Refused
 
+pub fn[M : Stateful] update_stateful(M, GraphState) -> Unit raise @spec.Refused
+
 // Errors
 
 // Types and methods
+pub struct FrozenVars {
+  collections : Map[String, Map[String, @spec.Tensor]]
+  aliases : Map[String, String]
+}
+pub fn FrozenVars::entries(Self) -> Array[(String, String, @spec.Tensor)]
+pub fn FrozenVars::get(Self, String, String) -> @spec.Tensor?
+pub fn FrozenVars::new() -> Self
+pub fn FrozenVars::with_var(Self, String, String, @spec.Tensor) -> Self
+
 #derive(Eq, @debug.Debug)
 pub(all) struct GraphDef {
   paths : Array[String]
@@ -65,6 +89,17 @@ pub(all) struct KeyPath {
 }
 pub fn KeyPath::to_string(Self) -> String
 
+pub struct Scope {
+  initializing : Bool
+  vars : Map[String, Map[String, @spec.Tensor]]
+  aliases : Map[String, String]
+}
+pub fn Scope::freeze(Self) -> FrozenVars
+pub fn Scope::new(initializing? : Bool, initial? : FrozenVars) -> Self
+pub fn Scope::param(Self, String, () -> @spec.Tensor raise @spec.Refused) -> @spec.Tensor raise @spec.Refused
+pub fn Scope::tie(Self, String, String, String) -> Unit
+pub fn Scope::variable(Self, String, String, () -> @spec.Tensor raise @spec.Refused) -> @spec.Tensor raise @spec.Refused
+
 pub(all) enum TreeFilter {
   All
   None_
@@ -83,7 +118,7 @@ pub impl BitOr for TreeFilter
 pub struct VarRef[T] {
   id : Int32
   tag : String
-  mut value : T
+  cell : @ref.Ref[T]
 }
 pub fn[T] VarRef::get(Self[T]) -> T
 pub fn[T] VarRef::new(T, tag? : String) -> Self[T]
@@ -93,3 +128,7 @@ pub fn[T] VarRef::share(Self[T]) -> Self[T]
 // Type aliases
 
 // Traits
+pub(open) trait Stateful {
+  fn state_refs(Self) -> Array[(String, VarRef[@spec.Tensor])]
+  fn from_state_refs(Array[(String, VarRef[@spec.Tensor])]) -> Self raise @spec.Refused
+}

@@ -1,0 +1,119 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonjax/opt"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonjax/spec",
+  "moonbitstack/moonknob",
+}
+
+// Values
+pub fn adam(lr~ : Double, b1? : Double, b2? : Double, eps? : Double) -> Adam
+
+pub fn adamw(lr~ : Double, weight_decay? : Double, b1? : Double, b2? : Double, eps? : Double) -> Chain
+
+pub fn add_decayed_weights(Double) -> WeightDecay
+
+pub fn[P : @spec.Pytree] all_finite(P) -> Bool raise @spec.Refused
+
+pub fn[P : @spec.Pytree] apply_updates(P, P) -> P raise @spec.Refused
+
+pub fn chain(Array[&GradTransform]) -> Chain
+
+pub fn clip_by_global_norm(Double) -> ClipNorm
+
+pub let default_scaler_config : ScalerConfig
+
+pub fn lion(lr~ : Double, b1? : Double, b2? : Double) -> Lion
+
+pub fn scale(Double) -> Scale
+
+pub fn sgd(lr~ : Double, momentum? : Double) -> Sgd
+
+pub fn[P : @spec.Pytree, T : GradTransform] update_pytree(T, P, OptState, params? : P) -> (P, OptState) raise @spec.Refused
+
+// Errors
+
+// Types and methods
+pub struct Adam {
+  lr : Double
+  b1 : Double
+  b2 : Double
+  eps : Double
+}
+pub impl GradTransform for Adam
+
+pub struct Chain {
+  steps : Array[&GradTransform]
+}
+pub impl GradTransform for Chain
+
+pub struct ClipNorm {
+  max_norm : Double
+}
+pub impl GradTransform for ClipNorm
+
+pub struct GradScaler {
+  config : ScalerConfig
+}
+pub fn GradScaler::init(Self) -> ScalerState
+pub fn GradScaler::new(config? : ScalerConfig) -> Self
+pub fn GradScaler::scale_loss(Self, ScalerState, @spec.Tensor) -> @spec.Tensor
+pub fn[P : @spec.Pytree] GradScaler::step_updates(Self, ScalerState, P, P, P) -> (P, ScalerState, Bool) raise @spec.Refused
+pub fn[P : @spec.Pytree] GradScaler::unscale_grads(Self, ScalerState, P) -> P raise @spec.Refused
+
+pub struct Lion {
+  lr : Double
+  b1 : Double
+  b2 : Double
+}
+pub impl GradTransform for Lion
+
+pub(all) enum OptState {
+  Empty
+  Step(Int32)
+  Buffers(Array[@spec.Tensor])
+  Momentum(step~ : Int32, m~ : Array[@spec.Tensor], v~ : Array[@spec.Tensor])
+  Chain(Array[OptState])
+}
+
+pub struct Scale {
+  factor : Double
+}
+pub impl GradTransform for Scale
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScalerConfig {
+  init_scale : Double
+  growth_factor : Double
+  backoff_factor : Double
+  growth_interval : Int32
+  min_scale : Double
+  max_scale : Double
+}
+pub fn ScalerConfig::resolve(config? : Self, init_scale? : Double, growth_factor? : Double, backoff_factor? : Double, growth_interval? : Int32, min_scale? : Double, max_scale? : Double, wins? : @moonknob.Wins) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ScalerState {
+  scale : Double
+  good_steps : Int32
+}
+
+pub struct Sgd {
+  lr : Double
+  momentum : Double
+}
+pub impl GradTransform for Sgd
+
+pub struct WeightDecay {
+  decay : Double
+}
+pub impl GradTransform for WeightDecay
+
+// Type aliases
+
+// Traits
+pub(open) trait GradTransform {
+  fn init(Self, ArrayView[@spec.Tensor]) -> OptState raise @spec.Refused
+  fn update(Self, ArrayView[@spec.Tensor], OptState, params? : ArrayView[@spec.Tensor]) -> (Array[@spec.Tensor], OptState) raise @spec.Refused
+}

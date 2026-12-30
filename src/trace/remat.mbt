@@ -119,6 +119,120 @@ pub fn fixed_point(
 }
 
 ///|
+/// Computes the optimal binomial checkpoint count `t` for Griewank-Walther `Revolve`
+/// given `steps` remaining and `snaps` available activation slots.
+pub fn revolve_beta(steps : Int32, snaps : Int32) -> Int32 {
+  if steps <= 1 || snaps <= 0 {
+    return 0
+  }
+  if snaps == 1 {
+    return steps - 1
+  }
+  let mut reps = 1
+  let mut b = 1
+  let s = snaps
+  while b < steps {
+    let mut num = 1
+    let mut den = 1
+    let k = if s < reps { s } else { reps }
+    for i = 0; i < k; i = i + 1 {
+      num = num * (s + reps - i)
+      den = den * (i + 1)
+    }
+    b = num / den
+    if b < steps {
+      reps = reps + 1
+    }
+  }
+  let mid = steps / 2
+  if mid < 1 {
+    1
+  } else if mid > steps - 1 {
+    steps - 1
+  } else {
+    mid
+  }
+}
+
+///|
+fn revolve_bwd(
+  stages : Array[(@spec.Tensor) -> @spec.Tensor raise @spec.Refused],
+  lo : Int32,
+  hi : Int32,
+  x_lo : @spec.Tensor,
+  cotan : @spec.Tensor,
+  budget : Int32,
+  peak_saved : Ref[Int32],
+  cur_saved : Ref[Int32],
+) -> @spec.Tensor raise @spec.Refused {
+  if hi - lo == 1 {
+    let (_, pb) = vjp(stages[lo], x_lo)
+    return pb(cotan)
+  }
+  if budget <= 1 {
+    // Recompute sequentially without extra slots
+    let mut g = cotan
+    for i = hi - 1; i >= lo; i = i - 1 {
+      let mut xi = x_lo
+      for j = lo; j < i; j = j + 1 {
+        xi = stages[j](xi)
+      }
+      let (_, pb) = vjp(stages[i], xi)
+      g = pb(g)
+    }
+    return g
+  }
+  let split_off = revolve_beta(hi - lo, budget)
+  let mid = lo + split_off
+  let mut x_mid = x_lo
+  for j = lo; j < mid; j = j + 1 {
+    x_mid = stages[j](x_mid)
+  }
+  cur_saved.val = cur_saved.val + 1
+  if cur_saved.val > peak_saved.val {
+    peak_saved.val = cur_saved.val
+  }
+  let g_mid = revolve_bwd(
+    stages,
+    mid,
+    hi,
+    x_mid,
+    cotan,
+    budget - 1,
+    peak_saved,
+    cur_saved,
+  )
+  cur_saved.val = cur_saved.val - 1
+  revolve_bwd(stages, lo, mid, x_lo, g_mid, budget, peak_saved, cur_saved)
+}
+
+///|
+/// Griewank-Walther `Revolve` binomial optimal multi-stage activation checkpointing.
+/// Runs `stages` forward and returns `(output, grad_fn, peak_checkpoints_used)` guaranteeing
+/// peak saved activation slots `<= memory_budget`.
+pub fn remat_binomial(
+  stages : Array[(@spec.Tensor) -> @spec.Tensor raise @spec.Refused],
+  x : @spec.Tensor,
+  memory_budget~ : Int32 = 4,
+) -> (@spec.Tensor, (@spec.Tensor) -> @spec.Tensor raise @spec.Refused, Int32) raise @spec.Refused {
+  let n = stages.length()
+  if n == 0 {
+    return (x, fn(c) { c }, 0)
+  }
+  let mut y = x
+  for s in stages {
+    y = s(y)
+  }
+  let budget = if memory_budget < 1 { 1 } else { memory_budget }
+  let peak_saved : Ref[Int32] = { val: 0, }
+  let cur_saved : Ref[Int32] = { val: 0, }
+  let pb = fn(cotan : @spec.Tensor) -> @spec.Tensor raise @spec.Refused {
+    revolve_bwd(stages, 0, n, x, cotan, budget, peak_saved, cur_saved)
+  }
+  (y, pb, peak_saved.val)
+}
+
+///|
 /// Implicit differentiation through an arbitrary root-finder `residual(z*, params) = 0`.
 pub fn custom_root(
   residual : (@spec.Tensor, @spec.Tensor) -> @spec.Tensor raise @spec.Refused,

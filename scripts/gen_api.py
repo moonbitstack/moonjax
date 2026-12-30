@@ -46,7 +46,12 @@ PACKAGES = [
     (
         "jit",
         "src/jit",
-        "Jaxpr optimization and lowering to moonggml with compilation caching, argument donation, JitConfig, DeviceMesh, sharding, pmap and shard_map.",
+        "Jaxpr optimization and lowering to moonggml with compilation caching, argument donation, JitConfig, DeviceMesh, sharding, NamedSharding, pmap and shard_map.",
+    ),
+    (
+        "opt",
+        "src/opt",
+        "Pure Pytree Optax-grade gradient transformation algebra: GradTransform, Chain, Scale, WeightDecay, ClipNorm, Sgd, Adam, adamw, Lion and dynamic mixed-precision GradScaler.",
     ),
     (
         "laws",
@@ -370,6 +375,7 @@ def render():
         items = parse_mbti(folder)
         pkg_docs = all_docs if pkg == "moonjax" else source_docs(folder)
         types = [i for i in items if i["kind"] in ("enum", "struct", "suberror", "trait")]
+        lets = [i for i in items if i["kind"] == "let"]
         fns = [i for i in items if i["kind"] == "fn"]
         impls = [i for i in items if i["kind"] == "impl"]
         usings = [i for i in items if i["kind"] == "using"]
@@ -379,10 +385,11 @@ def render():
                 methods_by_owner.setdefault(it["owner"], []).append(it)
         for v in methods_by_owner.values():
             v.sort(key=lambda x: x["name"].lower())
+        lets.sort(key=lambda x: x["name"].lower())
         fns.sort(key=lambda x: x["name"].lower())
         types.sort(key=lambda x: x["name"].lower())
 
-        count = len(types) + len(fns) + len(impls) + len(usings) + sum(len(v) for v in methods_by_owner.values())
+        count = len(types) + len(lets) + len(fns) + len(impls) + len(usings) + sum(len(v) for v in methods_by_owner.values())
         total_entries += count
         route = "moonbitstack/moonjax" if pkg == "moonjax" else f"moonbitstack/moonjax/{pkg}"
         nav.append(f'<a href="#pkg-{pkg}">{pkg} <span class="muted">· {count}</span></a>')
@@ -403,6 +410,17 @@ def render():
             body.append('<p class="readout-title" style="margin-top:24px">Types</p>')
             for t in types:
                 body.append(render_type(pkg, t, methods_by_owner.get(t["name"], []), pkg_docs))
+        if lets:
+            body.append('<p class="readout-title" style="margin-top:24px">Values</p>')
+            for lv in lets:
+                doc = pkg_docs.get(lv["name"], "")
+                search = f"{lv['name']} {lv['sig']} {doc}".lower()
+                body.append(
+                    f'<div class="entry" id="{anchor(pkg, lv["name"])}" data-search="{html.escape(search, quote=True)}">'
+                    f'<div class="entry-head"><span class="kind">let</span><h3>{html.escape(lv["name"])}</h3></div>'
+                    + (f'<div class="doc">{prose(doc)}</div>' if doc else "")
+                    + f'<pre class="sig">{html.escape(lv["sig"])}</pre></div>'
+                )
         if fns:
             body.append('<p class="readout-title" style="margin-top:24px">Functions</p>')
             for f in fns:

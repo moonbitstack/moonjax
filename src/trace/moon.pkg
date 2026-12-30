@@ -5,6 +5,7 @@ import {
   "moonbitstack/moonjax/spec",
   "moonbitstack/moonjax/tree",
   "moonbitstack/moonrand",
+  "moonbitstack/moonrand/threefry",
   "moonbitstack/moonvec",
   "moonbitstack/moonvec/linalg",
 }

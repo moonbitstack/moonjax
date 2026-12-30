@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
-/// Pure functional PRNG key backed by `moonrand` ChaCha12.
+/// Pure functional PRNG key backed by counter-based `Threefry2x32` (bijective splittable key)
+/// from `@moonrand/threefry`.
 pub struct PrngKey {
   seed : UInt64
 }
@@ -14,21 +15,33 @@ pub fn PrngKey::new(seed : UInt64) -> PrngKey {
 }
 
 ///|
-/// Deterministically splits one `PrngKey` into `count` independent child keys.
+/// Deterministically splits one `PrngKey` into `count` independent child keys using `Threefry2x32`.
 pub fn PrngKey::split(self : PrngKey, count~ : Int32 = 2) -> Array[PrngKey] {
+  let k0 = (self.seed & 0xFFFFFFFFUL).to_uint()
+  let k1 = (self.seed >> 32).to_uint()
   let out : Array[PrngKey] = []
-  let mut s = self.seed
-  for _i = 0; _i < count; _i = _i + 1 {
-    s = s * 6364136223846793005UL + 1442695040888963407UL
-    out.push({ seed: s, })
+  for i = 0; i < count; i = i + 1 {
+    let (r0, r1) = @threefry.threefry2x32_block(
+      k0,
+      k1,
+      0U,
+      i.reinterpret_as_uint(),
+    )
+    let child = r0.to_uint64() | (r1.to_uint64() << 32)
+    out.push({ seed: child, })
   }
   out
 }
 
 ///|
-/// Deterministically folds an arbitrary integer salt into this key.
+/// Deterministically folds an arbitrary integer salt into this key using `Threefry2x32`.
 pub fn PrngKey::fold_in(self : PrngKey, data : UInt64) -> PrngKey {
-  { seed: self.seed ^ (data * 0x9E3779B97F4A7C15UL), }
+  let k0 = (self.seed & 0xFFFFFFFFUL).to_uint()
+  let k1 = (self.seed >> 32).to_uint()
+  let c0 = (data & 0xFFFFFFFFUL).to_uint()
+  let c1 = (data >> 32).to_uint()
+  let (r0, r1) = @threefry.threefry2x32_block(k0, k1, c0, c1)
+  { seed: r0.to_uint64() | (r1.to_uint64() << 32), }
 }
 
 ///|
@@ -183,30 +196,39 @@ pub(all) enum CheckKind {
 pub(all) struct CheckError {
   kind : CheckKind
   message : String
+  loc : String
 }
 
 ///|
-/// Functional runtime check wrapper (`jax.experimental.checkify`).
+/// Functional runtime check wrapper (`jax.experimental.checkify`) with source location autofill.
 /// Returns `(result_opt, error_opt)` capturing `NaN`, division-by-zero, or out-of-bounds errors.
+#callsite(autofill(loc))
 pub fn checkify(
   checks~ : Array[CheckKind] = [NaN, DivZero],
   body : () -> @spec.Tensor raise @spec.Refused,
+  loc~ : SourceLoc,
 ) -> (@spec.Tensor?, CheckError?) {
+  let loc_s = loc.to_string()
   let res = body() catch {
-    err => return (None, Some({ kind: Oob, message: "\{err}", }))
+    err => return (None, Some({ kind: Oob, message: "\{err}", loc: loc_s, }))
   }
   let want_nan = checks.contains(NaN)
   let want_div = checks.contains(DivZero)
   match res {
     Eager(nd) => {
       let ds = nd.to_doubles() catch {
-        err => return (None, Some({ kind: Oob, message: "\{err}", }))
+        err =>
+          return (None, Some({ kind: Oob, message: "\{err}", loc: loc_s, }))
       }
       for i = 0; i < ds.length(); i = i + 1 {
         if want_nan && ds[i].is_nan() {
           return (
             Some(res),
-            Some({ kind: NaN, message: "NaN detected at element \{i}", }),
+            Some({
+              kind: NaN,
+              message: "NaN detected at element \{i}",
+              loc: loc_s,
+            }),
           )
         }
         if want_div && ds[i].is_inf() {
@@ -215,6 +237,7 @@ pub fn checkify(
             Some({
               kind: DivZero,
               message: "Inf / DivZero detected at element \{i}",
+              loc: loc_s,
             }),
           )
         }

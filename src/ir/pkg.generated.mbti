@@ -4,12 +4,20 @@ package "moonbitstack/moonjax/ir"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moonjax/spec",
+  "moonbitstack/moonknob",
+  "moonbitstack/moontile/kernel",
 }
 
 // Values
+pub let default_fusion_config : FusionConfig
+
 pub fn eval_jaxpr(Jaxpr, ArrayView[@spec.Tensor]) -> Array[@spec.Tensor] raise @spec.Refused
 
+pub fn is_lazy_fusion() -> Bool
+
 pub fn linearize_ir(Jaxpr) -> LinearizedIr
+
+pub fn lower_meta_kernels(Jaxpr, block? : Int32) -> Array[@kernel.KernelSpec]
 
 pub fn lower_meta_tile(Jaxpr) -> Array[TilePlan]
 
@@ -18,6 +26,8 @@ pub fn meta_to_prim_op(MetaPrim) -> @spec.PrimOp raise @spec.Refused
 pub fn prim_op_to_meta(@spec.PrimOp) -> MetaPrim
 
 pub fn transpose_ir(LinearizedIr) -> Jaxpr
+
+pub fn[T] with_lazy_fusion((LazyGraph) -> T raise @spec.Refused, config? : FusionConfig) -> T raise @spec.Refused
 
 // Errors
 
@@ -71,6 +81,14 @@ pub(all) enum ExprOp {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct FusionConfig {
+  max_ops : Int32
+  enable_egraph : Bool
+  tile_block : Int32
+}
+pub fn FusionConfig::resolve(config? : Self, max_ops? : Int32, enable_egraph? : Bool, tile_block? : Int32, wins? : @moonknob.Wins) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Jaxpr {
   invars : Array[Var]
   eqns : Array[Eqn]
@@ -82,6 +100,25 @@ pub fn Jaxpr::new(Array[Var], Array[Eqn], Array[Var]) -> Self
 pub fn Jaxpr::optimize_egraph(Self, iter_limit? : Int32, node_limit? : Int32) -> Self
 pub fn Jaxpr::pretty(Self) -> String
 pub fn Jaxpr::to_json(Self) -> String
+
+pub struct LazyGraph {
+  config : FusionConfig
+  nodes : Array[LazyNode]
+  inputs : Array[@spec.Tensor]
+  mut temp_allocs_avoided : Int32
+}
+pub fn LazyGraph::emit(Self, MetaPrim, Array[Int32], @spec.ShapedArray) -> Int32
+pub fn LazyGraph::input(Self, @spec.Tensor) -> Int32
+pub fn LazyGraph::materialize(Self, ArrayView[Int32]) -> (Array[@spec.Tensor], Array[@kernel.KernelSpec]) raise @spec.Refused
+pub fn LazyGraph::new(config? : FusionConfig) -> Self
+pub fn LazyGraph::to_jaxpr(Self, ArrayView[Int32]) -> Jaxpr
+
+pub struct LazyNode {
+  id : Int32
+  op : MetaPrim
+  inputs : Array[Int32]
+  aval : @spec.ShapedArray
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum LinalgOp {
