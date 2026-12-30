@@ -154,6 +154,14 @@ test "readme jaxpr and jit" {
 }
 ```
 
+## Conformance
+
+CI (`.github/workflows/ci.yml`) runs across `ubuntu-26.04`, `macos-26`, and `windows-2025`:
+
+- `moon check --target all --deny-warn`, `moon build --target all`, and `moon test --target all --deny-warn`
+- `moon prove src/laws` with Z3 (Linux) and law tests in the dedicated `conformance` job
+- Native execution of `src/examples/*`, `moon fmt --check`, `moon info --target all` interface sync, `agentskills validate docs/skills/moonjax`, `scripts/check_snippets.py`, JS browser demo build, `scripts/gen_api.py`, and `scripts/check_site.py`
+
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).
